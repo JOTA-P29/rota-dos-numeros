@@ -1,0 +1,1394 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E7F3F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A2230" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rota dos Números">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>Rota dos Números</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Mapa de navegação: ecrã único por vista, mapa de ilhas ao centro, azulejo azul como motivo do cabeçalho */
+:root{
+  --font-display:"Fredoka","Trebuchet MS",system-ui,sans-serif;
+  --font-body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#E7F3F2; --surface:#FFFFFF; --surface-2:#D3E8E6; --ink:#0F3340; --ink-soft:#466A72;
+  --az:#1E4FA8; --on-az:#FFFFFF; --coral:#E8503A; --on-coral:#FFFFFF;
+  --sun:#FFB81F; --on-sun:#3A2600; --good:#17895D; --on-good:#FFFFFF;
+  --line:#B5D3D0; --tile:rgba(255,255,255,.12); --shade:rgba(15,51,64,.16);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0A2230; --surface:#10303E; --surface-2:#17414F; --ink:#E7F3F1; --ink-soft:#9CBFC5;
+  --az:#7AA6FF; --on-az:#0A1E3A; --coral:#FF7C66; --on-coral:#3A0E06;
+  --sun:#FFC94D; --on-sun:#3A2600; --good:#4FD6A0; --on-good:#06301F;
+  --line:#2B5967; --tile:rgba(10,30,58,.14); --shade:rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A2230; --surface:#10303E; --surface-2:#17414F; --ink:#E7F3F1; --ink-soft:#9CBFC5;
+  --az:#7AA6FF; --on-az:#0A1E3A; --coral:#FF7C66; --on-coral:#3A0E06;
+  --sun:#FFC94D; --on-sun:#3A2600; --good:#4FD6A0; --on-good:#06301F;
+  --line:#2B5967; --tile:rgba(10,30,58,.14); --shade:rgba(0,0,0,.35); color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:500 1rem/1.45 var(--font-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0;-webkit-tap-highlight-color:transparent;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
+small{color:var(--ink-soft);font-weight:600}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .12em}
+.frac i{font-style:normal;padding:0 .25em}
+.frac i:first-child{border-bottom:2px solid currentColor}
+.box{display:inline-block;width:1.5em;height:1.5em;border:3px solid var(--az);border-radius:6px;vertical-align:middle;background:var(--surface)}
+.eq{font-family:var(--font-display);font-size:1.5rem}
+.note{margin:6px 0 0;font-size:.85rem;color:var(--ink-soft)}
+
+/* svg */
+svg{display:block;max-width:100%;height:auto}
+.f-az{fill:var(--az)}.f-sun{fill:var(--sun)}.f-coral{fill:var(--coral)}.f-soft{fill:var(--surface-2)}.f-ink{fill:var(--ink)}.f-none{fill:none}
+.s-az{stroke:var(--az)}.s-coral{stroke:var(--coral)}.s-ink{stroke:var(--ink)}.s-line{stroke:var(--line)}
+svg .t{fill:var(--ink);font:700 11px var(--font-body)}svg .t.b{font-size:12px;font-weight:800}
+
+/* estrutura */
+#app{height:100%;max-width:520px;margin:0 auto;position:relative}
+.screen{height:100%;overflow-y:auto;overflow-x:hidden;padding-block:12px 24px}
+.screen[hidden]{display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border-radius:16px;
+  font-family:var(--font-display);font-weight:600;font-size:1.1rem;background:var(--az);color:var(--on-az);box-shadow:0 4px 0 var(--shade)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--shade)}
+.btn.sun{background:var(--sun);color:var(--on-sun)}
+.btn.ghost{background:var(--surface);color:var(--ink);box-shadow:0 3px 0 var(--shade);border:2px solid var(--line)}
+.btn.block{width:100%}
+.btn[disabled]{opacity:.45;box-shadow:none;cursor:default}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:99px;background:rgba(255,255,255,.18);font-weight:800;font-size:.9rem}
+
+/* início */
+.hero{border-radius:24px;padding:16px;color:var(--on-az);position:relative;overflow:hidden;
+  background:
+    linear-gradient(45deg,var(--tile) 25%,transparent 25% 75%,var(--tile) 75%) 0 0/36px 36px,
+    linear-gradient(45deg,var(--tile) 25%,transparent 25% 75%,var(--tile) 75%) 18px 18px/36px 36px,var(--az)}
+.hero-top{display:flex;gap:10px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hero h1{font-size:1.7rem;display:flex;align-items:center;gap:10px}
+.hero p{margin:6px 0 12px;font-weight:700}
+.hero .tools{display:flex;gap:6px}
+.tool{padding:8px 14px;border-radius:99px;background:rgba(255,255,255,.2);font-weight:800;font-size:.85rem;color:inherit;white-space:nowrap}
+.hero .chips{display:flex;gap:8px;flex-wrap:wrap}
+.prova{margin:14px 0;background:var(--surface);border-radius:20px;padding:16px;display:grid;gap:10px;border:2px solid var(--sun);box-shadow:0 4px 0 var(--shade)}
+.prova h2{font-size:1.3rem}
+.sec{margin:18px 4px 8px;font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);font-weight:800}
+.islands{position:relative;display:grid;gap:12px}
+.islands::before{content:"";position:absolute;left:41px;top:30px;bottom:30px;border-left:4px dotted var(--line)}
+.isl{position:relative;display:grid;grid-template-columns:58px 1fr auto;gap:12px;align-items:center;text-align:left;
+  background:var(--surface);border-radius:20px;padding:12px;box-shadow:0 3px 0 var(--shade);min-width:0}
+.isl:active{transform:translateY(2px)}
+.badge{width:58px;height:58px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;
+  font-family:var(--font-display);font-weight:700;font-size:1.15rem;box-shadow:inset 0 -4px 0 rgba(0,0,0,.18)}
+.isl h3{font-size:1.08rem}
+.isl .sub{font-size:.86rem;color:var(--ink-soft);font-weight:700;overflow-wrap:anywhere}
+.stars{display:flex;gap:2px}
+.stars svg{width:22px;height:22px}
+.acc{height:6px;border-radius:9px;background:var(--surface-2);margin-top:6px;overflow:hidden}
+.acc>i{display:block;height:100%;background:var(--good);border-radius:9px}
+
+/* jogo */
+.play{display:flex;flex-direction:column;height:100%;padding-block:10px 12px}
+.bar{display:flex;align-items:center;gap:12px;min-height:44px}
+.x{width:44px;height:44px;border-radius:14px;background:var(--surface);font-weight:800;font-size:1.1rem;box-shadow:0 3px 0 var(--shade)}
+.x.arm{background:var(--coral);color:var(--on-coral);width:auto;padding:0 12px}
+.track{position:relative;flex:1;height:14px;border-radius:9px;background:var(--surface-2);margin-right:24px}
+.track>i{position:absolute;inset:0 auto 0 0;border-radius:9px;background:var(--az);transition:width .4s}
+.track .boat{position:absolute;top:-17px;width:34px;margin-left:-6px;transition:left .4s;color:var(--ink)}
+.cnt{font-family:var(--font-display);font-weight:600;min-width:3.4em;text-align:right}
+.streak{min-height:24px;font-weight:800;color:var(--ink-soft);font-size:.9rem;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.streak #strk{color:var(--coral)}
+.main{flex:1;overflow-y:auto;min-height:0;padding:8px 2px}
+.qcard{background:var(--surface);border-radius:22px;padding:16px;box-shadow:0 3px 0 var(--shade);display:grid;gap:12px}
+.qtext{font-family:var(--font-display);font-size:1.28rem;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.qtext b{font-weight:700;color:var(--az)}
+.qtext small{font-family:var(--font-body);font-size:.88rem;font-weight:700}
+.qsvg{max-width:340px;width:100%;margin:0 auto}
+.qsvg svg[viewBox="0 0 160 110"]{max-width:180px;margin:0 auto}
+.foot .flds{margin-bottom:8px}
+.qcard table.stem{border-collapse:collapse;font-family:var(--font-display);font-size:1.1rem;margin:10px auto 0}
+.stem th,.stem td{border:2px solid var(--line);padding:4px 12px;text-align:left}
+.stem th{background:var(--surface-2);text-align:center}
+.stem td{letter-spacing:.2em}
+.opts{display:grid;gap:10px;grid-template-columns:1fr}
+.opts.c2{grid-template-columns:1fr 1fr}.opts.c3{grid-template-columns:repeat(3,1fr)}
+.opt{min-height:56px;padding:8px 12px;border-radius:16px;background:var(--surface);border:3px solid var(--line);font-family:var(--font-display);font-size:1.2rem;font-weight:500;box-shadow:0 3px 0 var(--shade);overflow-wrap:anywhere}
+.opt[aria-pressed="true"]{border-color:var(--az);background:var(--surface-2)}
+.opt.ok{border-color:var(--good);background:var(--good);color:var(--on-good)}
+.opt.no{border-color:var(--coral);background:var(--coral);color:var(--on-coral)}
+.flds{display:flex;gap:10px;flex-wrap:wrap}
+.fld{flex:1 1 130px;min-width:0;text-align:left;border:3px solid var(--line);border-radius:16px;padding:6px 14px;background:var(--surface);min-height:62px}
+.fld small{display:block;font-size:.78rem;line-height:1.1}
+.fld .line{display:flex;align-items:baseline;min-width:0}
+.fld .v{font-family:var(--font-display);font-size:1.5rem;font-weight:600;min-height:1.6em;overflow-wrap:anywhere}
+.fld .u{font-size:1rem;color:var(--ink-soft);margin-left:6px}
+.fld.on{border-color:var(--az)}
+.fld.on .v::after{content:"";display:inline-block;width:2px;height:1.1em;background:var(--az);margin-left:2px;vertical-align:-.15em;animation:blink 1s steps(2) infinite}
+.fld.ok{border-color:var(--good)}.fld.no{border-color:var(--coral)}
+@keyframes blink{50%{opacity:0}}
+.ord-slots,.ord-pool{display:flex;flex-wrap:wrap;gap:8px;min-height:56px;padding:8px;border-radius:16px}
+.ord-slots{background:var(--surface-2);border:2px dashed var(--line)}
+.ord-slots:empty::before{content:"Toca nos números pela ordem certa";color:var(--ink-soft);font-weight:700;align-self:center}
+.chipn{min-height:48px;padding:6px 14px;border-radius:14px;background:var(--surface);border:3px solid var(--line);font-family:var(--font-display);font-size:1.15rem;font-weight:500;box-shadow:0 3px 0 var(--shade)}
+.ord-slots .chipn{border-color:var(--az)}
+.foot{flex:none;padding-top:8px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.key{min-height:50px;border-radius:14px;background:var(--surface);font-family:var(--font-display);font-size:1.4rem;font-weight:600;box-shadow:0 3px 0 var(--shade)}
+.key:active{background:var(--surface-2)}
+.sheet{border-radius:22px;padding:14px 16px;display:grid;gap:10px;max-height:46vh;overflow-y:auto;color:var(--on-good);background:var(--good)}
+.sheet.bad{background:var(--coral);color:var(--on-coral)}
+.sheet h3{font-size:1.35rem}
+.sheet p{margin:0;font-weight:700}
+.sheet .btn{background:var(--surface);color:var(--ink)}
+.coin{position:absolute;right:20px;top:92px;font-family:var(--font-display);font-weight:700;font-size:1.4rem;color:var(--sun);text-shadow:0 2px 0 var(--shade);pointer-events:none;animation:rise 1s ease-out forwards}
+@keyframes rise{from{transform:translateY(10px);opacity:1}to{transform:translateY(-40px);opacity:0}}
+
+/* resultado e diário */
+.res{display:grid;gap:14px;text-align:center}
+.res .big{font-family:var(--font-display);font-size:3rem;font-weight:700;line-height:1}
+.res .stars{justify-content:center;gap:8px}
+.res .stars svg{width:64px;height:64px}
+.res .stars svg.pop{animation:pop .5s both}
+@keyframes pop{from{transform:scale(.2) rotate(-30deg);opacity:0}70%{transform:scale(1.2)}to{transform:scale(1)}}
+.card{background:var(--surface);border-radius:20px;padding:14px;text-align:left;box-shadow:0 3px 0 var(--shade)}
+.rev{display:grid;gap:10px;margin:8px 0 0;padding:0;list-style:none}
+.rev li{border-top:2px solid var(--line);padding-top:8px;font-weight:700;overflow-wrap:anywhere}
+.rev li b{color:var(--good)}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:8px 0;border-top:2px solid var(--line)}
+.row:first-child{border-top:0}
+.row .acc{grid-column:1/-1;margin-top:0}
+.back{margin-bottom:10px}
+.modal{position:absolute;inset:0;background:var(--bg);z-index:5;display:grid;place-content:center;gap:16px;padding:24px;text-align:center}
+.modal[hidden]{display:none}
+.modal input{font:600 1.5rem var(--font-display);padding:12px 16px;border-radius:16px;border:3px solid var(--az);background:var(--surface);color:var(--ink);text-align:center;width:100%}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+</head>
+<body>
+<div id="app">
+  <section id="s-home" class="screen" aria-label="Mapa das ilhas"></section>
+  <section id="s-play" class="screen" aria-label="Pergunta" hidden></section>
+  <section id="s-result" class="screen" aria-label="Resultado" hidden></section>
+  <section id="s-report" class="screen" aria-label="Diário de bordo" hidden></section>
+  <div id="modal-name" class="modal" hidden>
+    <h1>Rota dos Números</h1>
+    <p>Navega por oito ilhas e treina para o teste de Matemática do 4.º ano. Como te chamas?</p>
+    <label for="nameIn" class="note">O teu nome</label>
+    <input id="nameIn" type="text" maxlength="16" autocomplete="off" placeholder="Ex.: Marta">
+    <button class="btn sun block" id="name-ok">Zarpar!</button>
+  </div>
+</div>
+<script>
+"use strict";
+/* ---------- utilitários ---------- */
+const NB = " ";
+const rnd = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = (a) => a[rnd(0, a.length - 1)];
+const shuffle = (a) => {
+  a = a.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+const sample = (a, n) => shuffle(a).slice(0, n);
+
+/* inteiro com espaço a partir de 5 algarismos: 5000, 50 000, 1 000 000 */
+function fmt(n) {
+  const neg = n < 0;
+  let s = String(Math.abs(Math.round(n)));
+  if (s.length >= 5) s = s.replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+  return (neg ? "−" : "") + s;
+}
+/* decimal com vírgula; p = casas fixas, senão sem zeros à direita */
+function dec(x, p) {
+  const s = p == null ? String(Math.round(x * 1e6) / 1e6) : x.toFixed(p);
+  const [i, f] = s.split(".");
+  return f ? fmt(Number(i)) + "," + f : fmt(Number(i));
+}
+const eur = (x) => dec(x, 2) + NB + "€";
+const fr = (n, d) => `<span class="frac"><i>${n}</i><i>${d}</i></span>`;
+const BOX = '<span class="box" aria-label="número desconhecido"></span>';
+
+/* ---------- números por extenso (até 1 000 000) ---------- */
+const U = ["zero","um","dois","três","quatro","cinco","seis","sete","oito","nove","dez","onze","doze","treze","catorze","quinze","dezasseis","dezassete","dezoito","dezanove"];
+const T = ["","","vinte","trinta","quarenta","cinquenta","sessenta","setenta","oitenta","noventa"];
+const H = ["","cento","duzentos","trezentos","quatrocentos","quinhentos","seiscentos","setecentos","oitocentos","novecentos"];
+function w999(n) {
+  if (n === 100) return "cem";
+  const h = Math.floor(n / 100), r = n % 100, p = [];
+  if (h) p.push(H[h]);
+  if (r) {
+    if (r < 20) p.push(U[r]);
+    else { p.push(T[Math.floor(r / 10)]); if (r % 10) p.push(U[r % 10]); }
+  }
+  return p.join(" e ");
+}
+function words(n) {
+  if (n === 1000000) return "um milhão";
+  const th = Math.floor(n / 1000), r = n % 1000;
+  let s = "";
+  if (th) s = th === 1 ? "mil" : w999(th) + " mil";
+  if (r) { const rw = w999(r); s = s ? s + ((r < 100 || r % 100 === 0) ? " e " : " ") + rw : rw; }
+  return s || "zero";
+}
+
+/* ---------- construtores de perguntas ---------- */
+/* escolha múltipla. wrongs = candidatos a erro; o=keep (não baralhar), svg, n (nº de erros) */
+function mc(q, right, wrongs, why, o = {}) {
+  const seen = new Set([String(right)]);
+  const ws = [];
+  for (const w of o.keep ? wrongs : shuffle(wrongs)) {
+    const k = String(w);
+    if (!seen.has(k)) { seen.add(k); ws.push(w); }
+    if (ws.length >= (o.n || 3)) break;
+  }
+  let opts = [right, ...ws];
+  if (o.keep) opts = o.order || opts;
+  else opts = shuffle(opts);
+  return { t: "mc", q, svg: o.svg || "", opts: opts.map(String), a: opts.findIndex((x) => String(x) === String(right)), why, cols: o.cols };
+}
+/* resposta numérica. fields: [{a:número, label?, unit?, dec?}] */
+function num(q, fields, why, o = {}) {
+  return { t: "num", q, svg: o.svg || "", fields, why };
+}
+/* ordenar. items: [{l: html, v: número}] */
+function order(q, items, dir, why) {
+  return { t: "order", q, svg: "", items: shuffle(items), dir, why };
+}
+function cmpMC(q, a, b, why, o = {}) {
+  const right = a < b ? "<" : a > b ? ">" : "=";
+  return mc(q, right, ["<", "=", ">"], why, { keep: true, order: ["<", "=", ">"], cols: 3, ...o });
+}
+
+/* ---------- registo de geradores ---------- */
+const GEN = {};
+function add(id, min, max, f) { (GEN[id] = GEN[id] || []).push({ min, max, f }); }
+function makeQuestion(id, d) {
+  const list = GEN[id].filter((g) => d >= g.min && d <= g.max);
+  for (let tries = 0; tries < 20; tries++) {
+    const q = pick(list).f(d);
+    if (q) { q.island = id; q.d = d; return q; }
+  }
+  throw new Error("sem pergunta para " + id + " d" + d);
+}
+
+/* ---------- ajudas de SVG (as cores vêm de classes CSS) ---------- */
+const svg = (w, h, inner, label) => `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label || "figura"}">${inner}</svg>`;
+function tick(x1, y1, x2, y2, n) {
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
+  const nx = -dy / L, ny = dx / L, ux = dx / L, uy = dy / L;
+  let out = "";
+  for (let i = 0; i < n; i++) {
+    const o = (i - (n - 1) / 2) * 5;
+    const cx = mx + ux * o, cy = my + uy * o;
+    out += `<line class="s-ink" x1="${cx - nx * 5}" y1="${cy - ny * 5}" x2="${cx + nx * 5}" y2="${cy + ny * 5}" stroke-width="2"/>`;
+  }
+  return out;
+}
+const rightMark = (x, y, sx, sy) => `<path class="s-ink f-none" d="M${x + sx * 9} ${y} L${x + sx * 9} ${y + sy * 9} L${x} ${y + sy * 9}" stroke-width="1.5"/>`;
+
+/* Ilha dos Milhares: números naturais até 1 000 000 */
+const ORD = ["unidades","dezenas","centenas","unidades de milhar","dezenas de milhar","centenas de milhar"];
+
+/* valor posicional */
+add("num", 1, 3, (d) => {
+  const len = d === 1 ? 5 : 6;
+  for (let k = 0; k < 50; k++) {
+    const n = rnd(10 ** (len - 1), 10 ** len - 1), s = String(n), i = rnd(0, len - 1), dg = s[i];
+    if (dg === "0" || s.split(dg).length !== 2) continue;
+    const pos = len - 1 - i, val = Number(dg) * 10 ** pos;
+    const wr = [Number(dg), Number(dg) * 10 ** Math.min(pos + 1, 5), Number(dg) * 10 ** Math.max(pos - 1, 0), Number(dg) * 10 ** (pos === 5 ? 3 : pos + 2)];
+    return mc(`Qual é o valor do algarismo <b>${dg}</b> no número <b>${fmt(n)}</b>?`, fmt(val), wr.map(fmt),
+      `O algarismo ${dg} está na ordem das ${ORD[pos]}, por isso vale ${dg} × ${fmt(10 ** pos)} = ${fmt(val)}.`);
+  }
+});
+
+/* decomposição */
+add("num", 1, 3, (d) => {
+  const len = d === 1 ? 4 : d === 2 ? 5 : 6;
+  let s;
+  do {
+    s = String(rnd(1, 9));
+    for (let i = 1; i < len; i++) s += d === 1 ? rnd(1, 9) : rnd(0, 9) < 4 ? 0 : rnd(1, 9);
+  } while (d > 1 && !s.slice(1, -1).includes("0"));
+  const n = Number(s), terms = [];
+  for (let i = 0; i < len; i++) if (s[i] !== "0") terms.push(fmt(Number(s[i]) * 10 ** (len - 1 - i)));
+  return num(`Qual é o número? <br><b>${terms.join(" + ")}</b>`, [{ a: n }],
+    `Junta cada parcela no seu lugar. Onde não há parcela, fica um zero: ${fmt(n)}.`);
+});
+
+/* por extenso */
+add("num", 2, 3, (d) => {
+  const n = d === 2 ? rnd(1100, 99999) : rnd(100100, 999999);
+  const s = String(n);
+  const wr = [];
+  for (let i = 0; i < s.length - 1; i++) if (s[i] !== s[i + 1]) wr.push(Number(s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2)));
+  wr.push(n + 1000, n - 100, n + 10000, Number(s + "0") <= 1e6 ? Number(s + "0") : n - 1000);
+  return mc(`Qual é o número <i>${words(n)}</i>?`, fmt(n), wr.filter((x) => x !== n).map(fmt),
+    `Lê por partes: ${words(Math.floor(n / 1000))} mil → ${fmt(Math.floor(n / 1000) * 1000)}, e depois o resto. Resultado: ${fmt(n)}.`, { cols: 2 });
+});
+
+/* comparar */
+add("num", 1, 3, (d) => {
+  if (rnd(1, 4) === 1) {
+    const th = rnd(1, 9) * 1000, h = rnd(1, 9) * 100, sum = th + h, other = rnd(0, 1) ? sum : sum + pick([-100, 100, 10, -10]);
+    return cmpMC(`Escolhe o sinal certo:<br><b>${fmt(th)} + ${fmt(h)} ◻ ${fmt(other)}</b>`, sum, other,
+      `${fmt(th)} + ${fmt(h)} = ${fmt(sum)}. Compara ${fmt(sum)} com ${fmt(other)}.`);
+  }
+  const len = d === 1 ? 5 : 6;
+  const a = rnd(10 ** (len - 1), 10 ** len - 1), s = String(a), i = rnd(1, len - 1);
+  let c = (Number(s[i]) + rnd(1, 4)) % 10;
+  const b = Number(s.slice(0, i) + c + s.slice(i + 1));
+  if (a === b) return null;
+  return cmpMC(`Escolhe o sinal certo:<br><b>${fmt(a)} ◻ ${fmt(b)}</b>`, a, b,
+    `Compara da esquerda para a direita. Os algarismos são iguais até ao primeiro que é diferente. Aí decide-se.`);
+});
+
+/* ordenar */
+add("num", 1, 3, (d) => {
+  const len = d === 1 ? 5 : 6, k = d === 1 ? 4 : 5;
+  const base = String(rnd(10 ** (len - 3), 10 ** (len - 2) - 1));
+  const set = new Set();
+  while (set.size < k) set.add(Number(base + String(rnd(100, 999))));
+  const dir = rnd(0, 1) ? "asc" : "desc";
+  const sorted = [...set].sort((x, y) => (dir === "asc" ? x - y : y - x));
+  return order(`Ordena do ${dir === "asc" ? "menor para o maior" : "maior para o menor"}.`, [...set].map((v) => ({ l: fmt(v), v })), dir,
+    `A ordem certa é: ${sorted.map(fmt).join(" , ")}. Os números começam todos igual, por isso olha para os três últimos algarismos.`);
+});
+
+/* arredondar */
+add("num", 1, 3, (d) => {
+  const units = d < 3 ? [["dezena", 10], ["centena", 100], ["unidade de milhar", 1000]]
+    : [["centena", 100], ["unidade de milhar", 1000], ["dezena de milhar", 10000], ["centena de milhar", 100000]];
+  const [name, p] = pick(units);
+  const n = d === 1 ? rnd(1000, 99999) : rnd(10000, 999999);
+  const r = Math.floor((n + p / 2) / p) * p;
+  const below = Math.floor(n / p) * p, rest = n - below;
+  return num(`Arredonda <b>${fmt(n)}</b> à <b>${name}</b>.`, [{ a: r }],
+    `Os dois números certos mais próximos são ${fmt(below)} e ${fmt(below + p)}. Sobram ${fmt(rest)}. ${rest >= p / 2 ? `É metade ou mais de ${fmt(p / 2)}, por isso sobe` : `É menos de metade (${fmt(p / 2)}), por isso fica`}: ${fmt(r)}.`);
+});
+
+/* quanto falta / 1000 depois */
+add("num", 2, 3, (d) => {
+  if (rnd(0, 1)) {
+    const target = pick([100000, 1000000, 500000]), step = pick([100, 1000, 10000]), m = rnd(1, 9);
+    const n = target - m * step;
+    return num(`Quanto falta para <b>${fmt(n)}</b> chegar a <b>${fmt(target)}</b>?`, [{ a: m * step }],
+      `${fmt(target)} − ${fmt(n)} = ${fmt(m * step)}.`);
+  }
+  const step = pick([100, 1000, 10000, 100000]), n = rnd(2, 8) * 100000 + rnd(1, 9) * 10000 + rnd(0, 9) * 1000 + rnd(0, 9) * 100, up = rnd(0, 1);
+  const res = up ? n + step : n - step;
+  return num(`Qual é o número que está <b>${fmt(step)}</b> ${up ? "depois" : "antes"} de <b>${fmt(n)}</b>?`, [{ a: res }],
+    `${up ? "Soma" : "Tira"} ${fmt(step)}: ${fmt(n)} ${up ? "+" : "−"} ${fmt(step)} = ${fmt(res)}.`);
+});
+
+/* quantas dezenas / centenas / milhares */
+add("num", 1, 3, (d) => {
+  const [name, p] = pick([["dezenas", 10], ["centenas", 100], ["unidades de milhar", 1000]]);
+  const n = d === 1 ? rnd(1000, 9999) : rnd(10000, 99999);
+  return num(`Quantas <b>${name}</b> inteiras tem o número <b>${fmt(n)}</b>?`, [{ a: Math.floor(n / p) }],
+    `Divide por ${fmt(p)} e ignora o resto: ${fmt(n)} : ${fmt(p)} dá ${fmt(Math.floor(n / p))}. É o mesmo que tirar ${p === 10 ? "o último algarismo" : p === 100 ? "os dois últimos algarismos" : "os três últimos algarismos"}.`);
+});
+
+/* Ilha do Cálculo: algoritmos, cálculo mental, dividir por 10, 100 e 1000 */
+
+/* multiplicação */
+add("calc", 1, 3, (d) => {
+  let a, b;
+  if (d === 1) { a = rnd(100, 499); b = rnd(2, 9); }
+  else if (d === 2) { a = rnd(12, 99); b = rnd(11, 39); }
+  else { a = rnd(110, 499); b = rnd(11, 49); }
+  const p = a * b;
+  let why;
+  if (b < 10) why = `${fmt(a)} × ${b} = ${fmt(p)}. Multiplica cada ordem e transporta quando passar de 9.`;
+  else {
+    const t = Math.floor(b / 10) * 10, u = b % 10;
+    why = u ? `${b} = ${t} + ${u}. ${fmt(a)} × ${t} = ${fmt(a * t)} e ${fmt(a)} × ${u} = ${fmt(a * u)}. Somando: ${fmt(p)}.`
+      : `${fmt(a)} × ${b} = ${fmt(p)}.`;
+  }
+  return num(`Calcula: <b>${fmt(a)} × ${b}</b>`, [{ a: p }], why);
+});
+
+/* divisão exata e com resto */
+add("calc", 1, 1, () => {
+  const b = rnd(2, 9), q = rnd(11, 99);
+  return num(`Calcula: <b>${fmt(b * q)} : ${b}</b>`, [{ a: q }], `${q} × ${b} = ${fmt(b * q)}, por isso ${fmt(b * q)} : ${b} = ${q}.`);
+});
+add("calc", 2, 3, (d) => {
+  let b, a;
+  if (d === 2) { b = rnd(3, 9); a = rnd(100, 999); }
+  else { b = rnd(11, 49); a = rnd(100, 999); }
+  const q = Math.floor(a / b), r = a % b;
+  if (q < 2 || (d === 3 && q > 40) || (r === 0 && rnd(0, 2))) return null;
+  return num(`Calcula a divisão: <b>${a} : ${b}</b>`, [{ a: q, label: "Quociente" }, { a: r, label: "Resto" }],
+    `${q} × ${b} = ${q * b}. Para chegar a ${a} faltam ${r}. Quociente ${q}, resto ${r}. O resto tem de ser menor que o divisor (${b}).`);
+});
+
+/* × e : por 10, 100, 1000 */
+add("calc", 1, 3, (d) => {
+  const k = d === 1 ? pick([10, 100]) : pick([10, 100, 1000]);
+  if (rnd(0, 1)) {
+    const n = d === 1 ? rnd(2, 99) : rnd(11, 999);
+    return num(`Calcula: <b>${fmt(n)} × ${fmt(k)}</b>`, [{ a: n * k }],
+      `Multiplicar por ${fmt(k)} faz cada algarismo subir ${String(k).length - 1} ${k === 10 ? "ordem" : "ordens"}. Juntam-se ${String(k).length - 1} ${k === 10 ? "zero" : "zeros"}: ${fmt(n * k)}.`);
+  }
+  const n = rnd(2, 99) * k;
+  return num(`Calcula: <b>${fmt(n)} : ${fmt(k)}</b>`, [{ a: n / k }],
+    `Dividir por ${fmt(k)} é dividir por 10 ${String(k).length - 1} ${k === 10 ? "vez" : "vezes"}. Cada algarismo desce ${String(k).length - 1} ${k === 10 ? "ordem" : "ordens"}: ${fmt(n / k)}.`);
+});
+
+/* cálculo mental: dobro e metade */
+add("calc", 1, 2, (d) => {
+  if (rnd(0, 1)) {
+    const n = d === 1 ? rnd(11, 99) * 5 : rnd(101, 499);
+    return num(`Qual é o <b>dobro</b> de <b>${fmt(n)}</b>?`, [{ a: n * 2 }], `Dobro é ×2. Parte em ordens: ${fmt(n)} × 2 = ${fmt(n * 2)}.`);
+  }
+  const n = (d === 1 ? rnd(6, 99) : rnd(51, 499)) * 2;
+  return num(`Qual é a <b>metade</b> de <b>${fmt(n)}</b>?`, [{ a: n / 2 }], `Metade é dividir por 2: ${fmt(n)} : 2 = ${fmt(n / 2)}.`);
+});
+
+/* cálculo mental: compensação */
+add("calc", 2, 3, (d) => {
+  const e = rnd(1, d === 2 ? 2 : 4), k = rnd(2, 9) * 100, a = rnd(120, 780);
+  if (rnd(0, 1)) {
+    const b = k - e;
+    return num(`Calcula de cabeça: <b>${a} + ${b}</b><br><small>Dica: ${b} está perto de ${k}.</small>`, [{ a: a + b }],
+      `${b} = ${k} − ${e}. Então ${a} + ${k} = ${a + k} e tiras ${e}: ${a + b}.`);
+  }
+  const m = rnd(3, 9), b = pick([19, 29, 39, 49, 99]);
+  const r = Math.ceil(b / 10) * 10 === b + 1 ? b + 1 : b + 1;
+  return num(`Calcula de cabeça: <b>${m} × ${b}</b><br><small>Dica: ${b} está perto de ${r}.</small>`, [{ a: m * b }],
+    `${b} = ${r} − 1. ${m} × ${r} = ${m * r}. Tira ${m}: ${m * r} − ${m} = ${m * b}.`);
+});
+
+/* adição e subtração de naturais grandes */
+add("calc", 1, 3, (d) => {
+  const len = d === 1 ? 4 : d === 2 ? 5 : 6;
+  const a = rnd(10 ** (len - 1), 10 ** len - 1), b = rnd(10 ** (len - 2), a - 1);
+  if (rnd(0, 1)) {
+    const s = a + b;
+    if (s > 999999) return null;
+    return num(`Calcula: <b>${fmt(a)} + ${fmt(b)}</b>`, [{ a: s }], `Alinha as ordens e soma da direita para a esquerda, transportando quando passar de 9. Resultado: ${fmt(s)}.`);
+  }
+  return num(`Calcula: <b>${fmt(a)} − ${fmt(b)}</b>`, [{ a: a - b }], `Alinha as ordens e subtrai da direita para a esquerda, trocando uma ordem quando for preciso. Para confirmar: ${fmt(a - b)} + ${fmt(b)} = ${fmt(a)}.`);
+});
+
+/* Ilha dos Decimais e Frações */
+/* conjunto de decimais (em centésimas) com a mesma parte inteira */
+function decSet(k) {
+  for (let i = 0; i < 100; i++) {
+    const ip = rnd(0, 3) * 100, t = rnd(1, 8);
+    const cand = [ip + t * 10, ip + t * 10 + rnd(1, 9), ip + (t + 1) * 10, ip + rnd(1, 9) * 10, ip + t * 10 + rnd(1, 9), ip + rnd(1, 9)];
+    const s = [...new Set(cand)];
+    if (s.length >= k) return sample(s, k);
+  }
+}
+const cd = (c) => dec(c / 100);
+
+/* valor posicional */
+add("dec", 1, 3, () => {
+  for (let i = 0; i < 50; i++) {
+    const u = rnd(1, 9), t = rnd(1, 9), h = rnd(1, 9);
+    if (new Set([u, t, h]).size < 3) continue;
+    const which = pick([1, 2]), dg = which === 1 ? t : h, val = which === 1 ? dg / 10 : dg / 100;
+    const name = which === 1 ? "décimas" : "centésimas";
+    const wr = [dg, dg * 10, dg / 10, which === 1 ? dg / 100 : dg / 10, dg / 1000].map((x) => dec(x));
+    return mc(`Qual é o valor do algarismo <b>${dg}</b> em <b>${u},${t}${h}</b>?`, dec(val), wr,
+      `O algarismo ${dg} está na ordem das ${name}. Vale ${dg} ${name} = ${dec(val)}.`);
+  }
+});
+
+/* escrever em decimal */
+add("dec", 1, 3, (d) => {
+  if (d === 1) {
+    const u = rnd(1, 9), t = rnd(1, 9);
+    return num(`Escreve em numeral decimal: <b>${u} unidades e ${t} décimas</b>.`, [{ a: u + t / 10 }], `${u} unidades e ${t} décimas é ${u},${t}.`);
+  }
+  if (d === 2) {
+    const u = rnd(1, 9), h = rnd(1, 9);
+    return num(`Escreve em numeral decimal: <b>${u} unidades e ${h} centésimas</b>.`, [{ a: u + h / 100 }],
+      `Não há décimas, por isso a ordem das décimas fica com zero: ${u},0${h}.`);
+  }
+  const c = rnd(110, 480);
+  if (c % 100 === 0) return null;
+  return num(`Escreve em numeral decimal: <b>${c} centésimas</b>.`, [{ a: c / 100 }],
+    `100 centésimas é 1 unidade. ${c} centésimas = ${Math.floor(c / 100)} unidades e ${c % 100} centésimas = ${cd(c)}.`);
+});
+
+/* maior / menor */
+add("dec", 1, 2, () => {
+  const s = decSet(4), big = rnd(0, 1);
+  const right = big ? Math.max(...s) : Math.min(...s);
+  return mc(`Qual é o número <b>${big ? "maior" : "menor"}</b>?`, cd(right), s.map(cd),
+    `Compara primeiro as décimas e só depois as centésimas. ${cd(right)} é o ${big ? "maior" : "menor"}. Ter mais algarismos não faz um decimal maior.`, { cols: 2 });
+});
+add("dec", 1, 3, () => {
+  const [a, b] = decSet(2);
+  return cmpMC(`Escolhe o sinal certo:<br><b>${cd(a)} ◻ ${cd(b)}</b>`, a, b,
+    `Escreve ambos com duas casas: ${(a / 100).toFixed(2).replace(".", ",")} e ${(b / 100).toFixed(2).replace(".", ",")}. Agora compara como números inteiros.`);
+});
+add("dec", 2, 3, () => {
+  const s = decSet(5), dir = rnd(0, 1) ? "asc" : "desc";
+  const sorted = [...s].sort((x, y) => (dir === "asc" ? x - y : y - x));
+  return order(`Ordena do ${dir === "asc" ? "menor para o maior" : "maior para o menor"}.`, s.map((c) => ({ l: cd(c), v: c })), dir,
+    `Ordem certa: ${sorted.map(cd).join(" , ")}. Põe todos com duas casas decimais para comparar.`);
+});
+
+/* adição e subtração */
+add("dec", 1, 3, (d) => {
+  let a, b;
+  if (d === 1) { a = rnd(12, 99) * 10; b = rnd(12, 99) * 10; }
+  else if (d === 2) { a = rnd(100, 999); b = rnd(100, 999); }
+  else { a = rnd(5, 20) * 100; b = rnd(101, 999); }
+  if (d === 3 || rnd(0, 1)) {
+    if (a <= b) [a, b] = [b, a];
+    if (a === b) return null;
+    return num(`Calcula: <b>${cd(a)} − ${cd(b)}</b>`, [{ a: (a - b) / 100 }],
+      `Alinha as vírgulas e junta zeros se for preciso: ${(a / 100).toFixed(2).replace(".", ",")} − ${(b / 100).toFixed(2).replace(".", ",")} = ${cd(a - b)}.`);
+  }
+  return num(`Calcula: <b>${cd(a)} + ${cd(b)}</b>`, [{ a: (a + b) / 100 }],
+    `Alinha as vírgulas e soma ordem a ordem: ${(a / 100).toFixed(2).replace(".", ",")} + ${(b / 100).toFixed(2).replace(".", ",")} = ${cd(a + b)}.`);
+});
+
+/* frações com o mesmo numerador */
+function sameNum() {
+  const ds = sample([2, 3, 4, 5, 6, 8, 10, 12], 3).sort((x, y) => x - y);
+  return { n: rnd(1, ds[0] - 1 || 1), ds };
+}
+add("dec", 1, 3, () => {
+  const { n, ds } = sameNum(), big = rnd(0, 1);
+  const right = big ? ds[0] : ds[2];
+  return mc(`Qual é a fração <b>${big ? "maior" : "menor"}</b>?`, fr(n, right), ds.map((x) => fr(n, x)),
+    `O numerador é igual (${n}). Quanto maior o denominador, mais pequenas ficam as partes. Por isso ${fr(n, right)} é a ${big ? "maior" : "menor"}.`, { cols: 3 });
+});
+add("dec", 2, 3, () => {
+  const { n, ds } = sameNum();
+  return cmpMC(`Escolhe o sinal certo:<br><b>${fr(n, ds[0])} ◻ ${fr(n, ds[1])}</b>`, n / ds[0], n / ds[1],
+    `Mesmo numerador: ganha a fração com o denominador mais pequeno, porque as partes são maiores.`);
+});
+add("dec", 2, 3, () => {
+  const ds = sample([2, 3, 4, 5, 6, 8, 10], 4), n = rnd(1, Math.min(...ds) - 1 || 1), dir = rnd(0, 1) ? "asc" : "desc";
+  const sorted = [...ds].sort((x, y) => (dir === "asc" ? y - x : x - y));
+  return order(`Ordena as frações do ${dir === "asc" ? "menor para o maior" : "maior para o menor"}.`, ds.map((x) => ({ l: fr(n, x), v: n / x })), dir,
+    `Com o mesmo numerador, a fração é maior quando o denominador é menor. Ordem certa: ${sorted.map((x) => fr(n, x)).join(" , ")}.`);
+});
+
+/* fração pintada */
+add("dec", 1, 2, () => {
+  const dn = rnd(3, 10), k = rnd(1, dn - 1), w = 240 / dn;
+  let s = "";
+  for (let i = 0; i < dn; i++) s += `<rect class="${i < k ? "f-az" : "f-soft"} s-ink" x="${10 + i * w}" y="10" width="${w}" height="36" stroke-width="2"/>`;
+  return mc("Que fração da barra está pintada?", fr(k, dn), [fr(dn - k, dn), fr(k, dn - k || 1), fr(k + 1, dn), fr(k, dn + 2)],
+    `A barra tem ${dn} partes iguais e ${k} estão pintadas. A fração é ${fr(k, dn)}.`, { svg: svg(260, 56, s, `barra com ${dn} partes e ${k} pintadas`), cols: 2 });
+});
+
+/* percentagem como notação */
+const PCT = [[0.5, 50, fr(1, 2)], [0.25, 25, fr(1, 4)], [0.75, 75, fr(3, 4)], [0.1, 10, fr(1, 10)], [0.01, 1, fr(1, 100)]];
+const PCT_WHY = "100% é o inteiro (1). 50% é metade (0,5), 25% é um quarto (0,25), 75% são três quartos (0,75), 10% é uma décima (0,1) e 1% é uma centésima (0,01).";
+add("dec", 2, 3, (d) => {
+  const [x, p, f] = pick(PCT), form = rnd(0, d === 3 ? 2 : 1);
+  if (form === 0) return mc(`Escreve <b>${dec(x)}</b> em percentagem.`, p + "%", ["50%", "25%", "75%", "10%", "1%", "5%", "100%"], PCT_WHY, { cols: 2 });
+  if (form === 1) return mc(`<b>${p}%</b> é o mesmo que:`, dec(x), [dec(p), dec(p / 10), dec(p / 1000), dec(1 - x)], PCT_WHY, { cols: 2 });
+  return mc(`A fração ${f} corresponde a que percentagem?`, p + "%", ["50%", "25%", "75%", "10%", "1%", "5%", "100%"], PCT_WHY, { cols: 2 });
+});
+
+/* Ilha dos Padrões: sequências, igualdades, letras */
+
+/* sequências numéricas */
+add("pad", 1, 3, (d) => {
+  if (d === 3 && rnd(0, 2) === 0) {
+    const a = rnd(2, 9), t = [a, a * 2, a * 4, a * 8];
+    return num(`Continua a sequência: <b>${t.join(" , ")} , ◻</b>`, [{ a: a * 16 }], `Cada termo é o dobro do anterior: ${a * 8} × 2 = ${a * 16}.`);
+  }
+  if (d === 1) {
+    const a = rnd(1, 30), k = rnd(2, 9), t = [0, 1, 2, 3].map((i) => a + i * k);
+    return num(`Qual é o número que falta?<br><b>${t.join(" , ")} , ◻</b>`, [{ a: a + 4 * k }], `A sequência cresce de ${k} em ${k}. ${t[3]} + ${k} = ${a + 4 * k}.`);
+  }
+  const down = d === 2 && rnd(0, 2) === 0;
+  const k = down ? rnd(3, 12) : rnd(5, 15), a = down ? rnd(90, 200) : rnd(3, 60), sg = down ? -1 : 1;
+  const t = [0, 1, 2, 3].map((i) => a + sg * i * k);
+  const n = d === 2 ? (down ? 5 : 7) : pick([10, 12, 20]);
+  return num(`Observa a sequência: <b>${t.join(" , ")} , …</b><br>Qual é o <b>${n}.º termo</b>?`, [{ a: a + sg * (n - 1) * k }],
+    `A sequência ${down ? "diminui" : "cresce"} de ${k} em ${k}. O ${n}.º termo é ${a} ${down ? "−" : "+"} ${n - 1} × ${k} = ${a + sg * (n - 1) * k}.`);
+});
+
+/* palitos: quadrados e triângulos */
+function sticks(kind) {
+  let out = "", x = 12;
+  const y = 14;
+  for (let n = 1; n <= 3; n++) {
+    if (kind === "q") {
+      const u = 22;
+      for (let j = 0; j < n; j++) out += `<rect class="f-none s-az" x="${x + j * u}" y="${y}" width="${u}" height="${u}" stroke-width="4" stroke-linejoin="round"/>`;
+      out += `<text class="t" x="${x + (n * u) / 2}" y="${y + u + 20}" text-anchor="middle">Figura ${n}</text>`;
+      x += n * u + 36;
+    } else {
+      const u = 28, h = 24;
+      for (let j = 0; j < n; j++) {
+        const x0 = x + (j * u) / 2;
+        const pts = j % 2 === 0 ? `${x0 + u / 2},${y} ${x0},${y + h} ${x0 + u},${y + h}` : `${x0},${y} ${x0 + u},${y} ${x0 + u / 2},${y + h}`;
+        out += `<polygon class="f-none s-az" points="${pts}" stroke-width="4" stroke-linejoin="round"/>`;
+      }
+      const w = ((n + 1) * u) / 2;
+      out += `<text class="t" x="${x + w / 2}" y="${y + h + 20}" text-anchor="middle">Figura ${n}</text>`;
+      x += w + 34;
+    }
+  }
+  return svg(Math.max(x, 220), 80, out, kind === "q" ? "quadrados feitos com palitos" : "triângulos feitos com palitos");
+}
+add("pad", 1, 3, (d) => {
+  const kind = pick(["q", "q", "t"]), per = kind === "q" ? 3 : 2, p = d === 1 ? 4 : d === 2 ? rnd(5, 9) : rnd(10, 20);
+  const what = kind === "q" ? "quadrados" : "triângulos";
+  return num(`Cada figura é feita com palitos. Quantos palitos são precisos para a <b>figura ${p}</b>?`, [{ a: per * p + 1 }],
+    `A figura 1 tem ${per + 1} palitos. Cada ${what.slice(0, -1)} novo junta ${per} palitos. Figura ${p}: ${per} × ${p} + 1 = ${per * p + 1}.`, { svg: sticks(kind) });
+});
+
+/* igualdades com número desconhecido */
+add("pad", 1, 3, (d) => {
+  const f = rnd(0, d === 1 ? 2 : 5);
+  const a = d === 3 ? rnd(11, 25) : rnd(3, 12), b = d === 3 ? rnd(6, 15) : rnd(2, 9);
+  let eq, ans, why;
+  if (f === 0) { eq = `${BOX} × ${b} = ${a * b}`; ans = a; why = `${a * b} : ${b} = ${a}.`; }
+  else if (f === 1) { eq = `${b} × ${BOX} = ${a * b}`; ans = a; why = `${a * b} : ${b} = ${a}.`; }
+  else if (f === 2) { const c = rnd(20, 90); eq = `${a} + ${BOX} = ${a + c}`; ans = c; why = `${a + c} − ${a} = ${c}.`; }
+  else if (f === 3) { eq = `${a * b} : ${BOX} = ${a}`; ans = b; why = `${a * b} : ${a} = ${b}.`; }
+  else if (f === 4) { eq = `${BOX} : ${b} = ${a}`; ans = a * b; why = `${a} × ${b} = ${a * b}.`; }
+  else { const c = rnd(5, 40); eq = `${a + c} − ${BOX} = ${a}`; ans = c; why = `${a + c} − ${a} = ${c}.`; }
+  return num(`Que número falta?<br><b class="eq">${eq}</b>`, [{ a: ans }], `Usa a operação inversa. ${why}`);
+});
+
+/* comparar expressões sem calcular */
+add("pad", 2, 3, () => {
+  const f = rnd(0, 4);
+  if (f === 0) { const a = rnd(3, 9), b = rnd(12, 40), c = b + pick([-1, 1]) * rnd(1, 6); return cmpMC(`Sem calcular, escolhe o sinal:<br><b>${a} × ${b} ◻ ${a} × ${c}</b>`, b, c, `Multiplicas pelo mesmo número (${a}). Ganha a expressão com o outro fator maior.`); }
+  if (f === 1) { const a = rnd(100, 900), b = rnd(100, 900); return cmpMC(`Sem calcular, escolhe o sinal:<br><b>${a} + ${b} ◻ ${b} + ${a}</b>`, 1, 1, `Podes trocar a ordem das parcelas e o resultado não muda.`); }
+  if (f === 2) { const a = rnd(100, 900), b = rnd(20, 90), c = b + pick([-1, 1]) * rnd(3, 15); return cmpMC(`Sem calcular, escolhe o sinal:<br><b>${a} + ${b} ◻ ${a} + ${c}</b>`, b, c, `Somas o mesmo número (${a}). Ganha a que soma o número maior.`); }
+  if (f === 3) { const n = rnd(240, 900), x = rnd(2, 5), y = x + rnd(1, 4); return cmpMC(`Sem calcular, escolhe o sinal:<br><b>${n} : ${x} ◻ ${n} : ${y}</b>`, 1 / x, 1 / y, `Divides o mesmo número. Quanto maior o divisor, mais pequeno o quociente.`); }
+  const a = rnd(500, 990), b = rnd(20, 90), c = b + pick([-1, 1]) * rnd(3, 15);
+  return cmpMC(`Sem calcular, escolhe o sinal:<br><b>${a} − ${b} ◻ ${a} − ${c}</b>`, a - b, a - c, `Tiras ao mesmo número (${a}). Quem tira menos fica com mais.`);
+});
+
+/* letras como números desconhecidos */
+add("pad", 1, 3, (d) => {
+  const C = d === 3 ? rnd(5, 15) : rnd(2, 9);
+  if (d === 1) { const k = rnd(2, 9); return num(`Se <b>C = ${C}</b>, qual é o valor de <b>${k} × C</b>?`, [{ a: k * C }], `Troca C por ${C}: ${k} × ${C} = ${k * C}.`); }
+  const k = rnd(2, 6), m = rnd(1, 9), plus = d === 2 || rnd(0, 1);
+  if (!plus && k * C <= m) return null;
+  const v = plus ? k * C + m : k * C - m;
+  return num(`Se <b>C = ${C}</b>, qual é o valor de <b>${k} × C ${plus ? "+" : "−"} ${m}</b>?`, [{ a: v }],
+    `Troca C por ${C}: ${k} × ${C} ${plus ? "+" : "−"} ${m} = ${k * C} ${plus ? "+" : "−"} ${m} = ${v}. Primeiro a multiplicação.`);
+});
+add("pad", 2, 3, () => {
+  const m = rnd(2, 9), k = rnd(3, 6);
+  const S = [
+    [`O Rui tem <b>n</b> berlindes. A Ana tem mais ${m} do que o Rui. Quantos berlindes tem a Ana?`, `n + ${m}`, [`n − ${m}`, `${m} × n`, `n : ${m}`], `"Mais ${m}" é somar ${m}.`],
+    [`O Rui tem <b>n</b> berlindes e perdeu ${m}. Quantos lhe ficaram?`, `n − ${m}`, [`n + ${m}`, `${m} × n`, `n : ${m}`], `Perder é tirar: n − ${m}.`],
+    [`A Ana tem o dobro dos berlindes do Rui, que tem <b>n</b>.`, `2 × n`, [`n + 2`, `n : 2`, `n − 2`], `O dobro é duas vezes: 2 × n.`],
+    [`Dividi <b>n</b> rebuçados igualmente por ${k} amigos. Quantos recebeu cada um?`, `n : ${k}`, [`${k} × n`, `n − ${k}`, `n + ${k}`], `Repartir igualmente é dividir.`],
+    [`A Sofia tem o dobro dos livros do João, que tem <b>L</b>, e ainda mais ${m}.`, `2 × L + ${m}`, [`2 × (L + ${m})`, `L + ${m}`, `2 + L × ${m}`], `Primeiro o dobro (2 × L), depois soma ${m}.`],
+  ];
+  const [q, r, w, why] = pick(S);
+  return mc(q + "<br>Que expressão serve?", r, w, why, { cols: 2 });
+});
+
+/* propriedade distributiva */
+add("pad", 2, 3, () => {
+  const m = rnd(3, 9), a = rnd(2, 9), b = rnd(2, 9);
+  return num(`Completa: <b>${m} × ${a * 10 + b} = ${m} × ${a * 10} + ${m} × ${BOX}</b>`, [{ a: b }],
+    `${a * 10 + b} = ${a * 10} + ${b}. Multiplicas cada parte: ${m} × ${a * 10} + ${m} × ${b}.`);
+});
+
+/* Ilha das Formas: quadriláteros, retas, círculo, simetrias, sólidos */
+
+/* desenhos (viewBox 160 × 110) */
+const SH = {
+  square: () => `<rect class="f-soft s-az" x="45" y="15" width="70" height="70" stroke-width="3"/>` +
+    tick(45, 15, 115, 15, 1) + tick(115, 15, 115, 85, 1) + tick(115, 85, 45, 85, 1) + tick(45, 85, 45, 15, 1) +
+    rightMark(45, 15, 1, 1) + rightMark(115, 15, -1, 1) + rightMark(115, 85, -1, -1) + rightMark(45, 85, 1, -1),
+  rectangle: () => `<rect class="f-soft s-az" x="20" y="25" width="120" height="60" stroke-width="3"/>` +
+    tick(20, 25, 140, 25, 1) + tick(20, 85, 140, 85, 1) + tick(140, 25, 140, 85, 2) + tick(20, 25, 20, 85, 2) +
+    rightMark(20, 25, 1, 1) + rightMark(140, 25, -1, 1) + rightMark(140, 85, -1, -1) + rightMark(20, 85, 1, -1),
+  rhombus: () => `<polygon class="f-soft s-az" points="80,8 142,55 80,102 18,55" stroke-width="3" stroke-linejoin="round"/>` +
+    tick(80, 8, 142, 55, 1) + tick(142, 55, 80, 102, 1) + tick(80, 102, 18, 55, 1) + tick(18, 55, 80, 8, 1),
+  parallelogram: () => `<polygon class="f-soft s-az" points="45,22 145,22 115,88 15,88" stroke-width="3" stroke-linejoin="round"/>` +
+    tick(45, 22, 145, 22, 1) + tick(15, 88, 115, 88, 1) + tick(145, 22, 115, 88, 2) + tick(45, 22, 15, 88, 2),
+  equilateral: () => `<polygon class="f-soft s-az" points="80,12 125,90 35,90" stroke-width="3" stroke-linejoin="round"/>`,
+  isosceles: () => `<polygon class="f-soft s-az" points="80,8 115,98 45,98" stroke-width="3" stroke-linejoin="round"/>`,
+  circle: () => `<circle class="f-soft s-az" cx="80" cy="55" r="45" stroke-width="3"/>`,
+  pentagon: () => {
+    const p = [0, 1, 2, 3, 4].map((k) => { const a = (-90 + 72 * k) * Math.PI / 180; return `${(80 + 48 * Math.cos(a)).toFixed(1)},${(58 + 48 * Math.sin(a)).toFixed(1)}`; });
+    return `<polygon class="f-soft s-az" points="${p.join(" ")}" stroke-width="3" stroke-linejoin="round"/>`;
+  },
+};
+const shapeSvg = (k, label) => svg(160, 110, SH[k](), label);
+
+/* nome do quadrilátero */
+const QN = ["Quadrado", "Retângulo", "Losango", "Paralelogramo"];
+add("geo", 1, 3, (d) => {
+  const keys = d === 1 ? ["rectangle", "rhombus", "parallelogram"] : ["square", "rectangle", "rhombus", "parallelogram"];
+  const k = pick(keys), name = { square: "Quadrado", rectangle: "Retângulo", rhombus: "Losango", parallelogram: "Paralelogramo" }[k];
+  const why = { square: "Tem 4 lados iguais e 4 ângulos retos. É quadrado (também é retângulo e losango, mas o nome mais exato é quadrado).",
+    rectangle: "Tem 4 ângulos retos e os lados seguidos são diferentes. É um retângulo.",
+    rhombus: "Tem 4 lados iguais e os ângulos não são retos. É um losango.",
+    parallelogram: "Tem os lados opostos paralelos e iguais, mas os ângulos não são retos e os lados seguidos são diferentes. É um paralelogramo." }[k];
+  return mc(`Como se chama este quadrilátero?<br><small>Os tracinhos marcam lados com o mesmo comprimento. Os cantinhos marcam ângulos retos.${d > 1 ? " Escolhe o nome mais exato." : ""}</small>`,
+    name, QN, why, { svg: shapeSvg(k, name), cols: 2 });
+});
+add("geo", 1, 2, () => {
+  const P = [["Tem os 4 lados iguais e os 4 ângulos retos.", "Quadrado"],
+    ["Tem os lados opostos iguais e paralelos e 4 ângulos retos, mas os lados seguidos são diferentes.", "Retângulo"],
+    ["Tem os 4 lados iguais, mas os ângulos não são retos.", "Losango"],
+    ["Tem os lados opostos paralelos e iguais, mas não tem ângulos retos e os lados seguidos são diferentes.", "Paralelogramo"]];
+  const [t, r] = pick(P);
+  return mc(`Que quadrilátero é este?<br><b>${t}</b>`, r, QN, `A descrição corresponde a um ${r.toLowerCase()}.`, { cols: 2 });
+});
+add("geo", 3, 3, () => {
+  const V = [["Todo o quadrado é um retângulo.", 1, "O quadrado tem 4 ângulos retos, por isso também é retângulo."],
+    ["Todo o retângulo é um quadrado.", 0, "Só é quadrado se os 4 lados forem iguais. Um retângulo comprido não é."],
+    ["Todo o losango é um paralelogramo.", 1, "O losango tem os lados opostos paralelos, por isso é um paralelogramo."],
+    ["Todo o paralelogramo é um retângulo.", 0, "O paralelogramo pode ter ângulos que não são retos."],
+    ["O quadrado também é um losango.", 1, "O quadrado tem os 4 lados iguais, como o losango."],
+    ["Um losango tem sempre 4 ângulos retos.", 0, "Só o quadrado, que é um losango especial, tem 4 ângulos retos."]];
+  const [t, v, why] = pick(V);
+  return mc(`Verdadeiro ou falso?<br><b>${t}</b>`, v ? "Verdadeiro" : "Falso", ["Verdadeiro", "Falso"], why, { keep: true, order: ["Verdadeiro", "Falso"], cols: 2 });
+});
+
+/* retas paralelas e perpendiculares */
+function lineSvg(kind) {
+  const th = rnd(0, 170) * Math.PI / 180, cx = 80, cy = 55, L = 46;
+  const seg = (a, ox, oy, cl) => `<line class="${cl}" x1="${(cx + ox - Math.cos(a) * L).toFixed(1)}" y1="${(cy + oy - Math.sin(a) * L).toFixed(1)}" x2="${(cx + ox + Math.cos(a) * L).toFixed(1)}" y2="${(cy + oy + Math.sin(a) * L).toFixed(1)}" stroke-width="4" stroke-linecap="round"/>`;
+  if (kind === "par") { const nx = -Math.sin(th) * 16, ny = Math.cos(th) * 16; return svg(160, 110, seg(th, nx, ny, "s-az") + seg(th, -nx, -ny, "s-coral"), "duas retas"); }
+  const a2 = kind === "perp" ? th + Math.PI / 2 : th + pick([40, 50, 60, 120, 130, 140]) * Math.PI / 180;
+  return svg(160, 110, seg(th, 0, 0, "s-az") + seg(a2, 0, 0, "s-coral"), "duas retas");
+}
+add("geo", 1, 3, () => {
+  const k = pick(["par", "perp", "obl"]);
+  const R = { par: "Paralelas", perp: "Perpendiculares", obl: "Nem paralelas nem perpendiculares" };
+  const why = { par: "As retas paralelas nunca se cruzam e estão sempre à mesma distância.", perp: "As retas perpendiculares cruzam-se formando ângulos retos (de um quarto de volta).", obl: "Cruzam-se, mas não formam ângulos retos. Não são paralelas nem perpendiculares." }[k];
+  return mc("Como são estas duas retas?", R[k], Object.values(R), why, { svg: lineSvg(k), cols: 1 });
+});
+
+/* círculo e circunferência */
+function circSvg(kind, v) {
+  const line = kind === "r" ? `<line class="s-coral" x1="80" y1="55" x2="125" y2="55" stroke-width="4" stroke-linecap="round"/><text class="t" x="102" y="46" text-anchor="middle">${v} cm</text>`
+    : `<line class="s-coral" x1="35" y1="55" x2="125" y2="55" stroke-width="4" stroke-linecap="round"/><text class="t" x="80" y="46" text-anchor="middle">${v} cm</text>`;
+  return svg(160, 110, `<circle class="f-soft s-az" cx="80" cy="55" r="45" stroke-width="3"/><circle class="f-ink" cx="80" cy="55" r="3"/>` + line, "circunferência");
+}
+add("geo", 1, 3, (d) => {
+  const r = d === 1 ? rnd(2, 12) : rnd(8, 60);
+  if (rnd(0, 1)) return num(`A figura mostra o <b>raio</b>. Quanto mede o <b>diâmetro</b>?`, [{ a: r * 2, unit: "cm" }], `O diâmetro é o dobro do raio: ${r} × 2 = ${r * 2} cm.`, { svg: circSvg("r", r) });
+  return num(`A figura mostra o <b>diâmetro</b>. Quanto mede o <b>raio</b>?`, [{ a: r, unit: "cm" }], `O raio é metade do diâmetro: ${r * 2} : 2 = ${r} cm.`, { svg: circSvg("d", r * 2) });
+});
+add("geo", 2, 3, () => {
+  const V = [["A linha que contorna o círculo chama-se…", "circunferência"], ["A superfície que fica dentro da circunferência chama-se…", "círculo"],
+    ["O segmento que liga o centro a um ponto da circunferência é o…", "raio"], ["O segmento que passa pelo centro e liga dois pontos da circunferência é o…", "diâmetro"]];
+  const [q, r] = pick(V);
+  return mc(q, r, ["circunferência", "círculo", "raio", "diâmetro"], `A resposta é ${r}.`, { cols: 2 });
+});
+
+/* simetria de reflexão */
+add("geo", 1, 3, (d) => {
+  const L = [["square", 4], ["rectangle", 2], ["rhombus", 2], ["parallelogram", 0], ["equilateral", 3], ["isosceles", 1], ["circle", "infinitos"], ["pentagon", 5]];
+  const pool = d === 1 ? L.slice(0, 4) : L;
+  const [k, n] = pick(pool);
+  const why = { square: "O quadrado tem 4 eixos: 2 pelo meio dos lados e 2 nas diagonais.", rectangle: "O retângulo tem 2 eixos: um na horizontal e outro na vertical (as diagonais não são eixos).", rhombus: "O losango tem 2 eixos: as suas diagonais.", parallelogram: "O paralelogramo não tem nenhum eixo de simetria de reflexão.", equilateral: "O triângulo equilátero tem 3 eixos, um por cada vértice.", isosceles: "O triângulo isósceles tem só 1 eixo.", circle: "O círculo tem infinitos eixos: qualquer diâmetro é um eixo.", pentagon: "O pentágono regular tem 5 eixos, um por cada vértice." }[k];
+  return mc("Quantos eixos de simetria de reflexão tem esta figura?", String(n), ["0", "1", "2", "3", "4", "5", "infinitos"], why, { svg: shapeSvg(k), cols: 2 });
+});
+
+/* simetria de rotação */
+add("geo", 1, 3, (d) => {
+  const A = [["Quantos graus mede um <b>quarto de volta</b>?", "90°", ["45°", "180°", "360°", "60°"]],
+    ["Quantos graus mede <b>meia-volta</b>?", "180°", ["90°", "360°", "270°", "100°"]],
+    ["O ponteiro dos minutos estava no 12 e deu <b>um quarto de volta</b>. Onde ficou?", "No 3", ["No 6", "No 9", "No 1"]],
+    ["O ponteiro dos minutos estava no 12 e deu <b>meia-volta</b>. Onde ficou?", "No 6", ["No 3", "No 9", "No 12"]]];
+  const B = [["Quantos quartos de volta formam uma meia-volta?", "2", ["1", "3", "4"]],
+    ["Uma figura roda um quarto de volta e depois outro quarto de volta. Quantos graus rodou ao todo?", "180°", ["90°", "270°", "360°"]]];
+  const C = [["Um quadrado fica igual depois de rodar um quarto de volta em torno do centro?", "Sim", ["Não"]],
+    ["Um retângulo (que não é quadrado) fica igual depois de rodar meia-volta em torno do centro?", "Sim", ["Não"]],
+    ["Um retângulo (que não é quadrado) fica igual depois de rodar um quarto de volta?", "Não", ["Sim"]]];
+  const [q, r, w] = pick(d === 1 ? A : d === 2 ? [...A, ...B] : [...B, ...C]);
+  const yn = r === "Sim" || r === "Não";
+  return mc(q, r, w, `Uma volta inteira são 360°. Meia-volta são 180° e um quarto de volta são 90°.${yn ? " O quadrado tem 4 quartos de volta iguais; o retângulo só tem 2 meias-voltas iguais." : ""}`,
+    yn ? { keep: true, order: ["Sim", "Não"], cols: 2 } : { cols: 2 });
+});
+
+/* sólidos geométricos */
+const SOL = [["cubo", 6, 12, 8], ["prisma triangular", 5, 9, 6], ["prisma quadrangular", 6, 12, 8], ["prisma pentagonal", 7, 15, 10], ["prisma hexagonal", 8, 18, 12],
+  ["pirâmide triangular", 4, 6, 4], ["pirâmide quadrangular", 5, 8, 5], ["pirâmide pentagonal", 6, 10, 6], ["pirâmide hexagonal", 7, 12, 7]];
+add("geo", 1, 3, (d) => {
+  const pool = d === 1 ? SOL.filter((s) => ["cubo", "prisma triangular", "pirâmide quadrangular", "prisma quadrangular"].includes(s[0])) : d === 2 ? SOL.slice(0, 7) : SOL;
+  const s = pick(pool), w = d === 1 ? 1 : rnd(1, 3), nm = ["faces", "arestas", "vértices"][w - 1];
+  return num(`Quantas <b>${nm}</b> tem o <b>${s[0]}</b>?`, [{ a: s[w] }],
+    `${s[0][0].toUpperCase() + s[0].slice(1)}: ${s[1]} faces, ${s[2]} arestas e ${s[3]} vértices. Relação que ajuda: faces + vértices = arestas + 2.`);
+});
+add("geo", 2, 3, () => {
+  const t = (n) => ({ 3: "triângulos", 4: "quadrados", 5: "pentágonos", 6: "hexágonos" }[n]);
+  const N = [3, 4, 5, 6], fix = (s) => s.replace("1 triângulos", "1 triângulo").replace("1 quadrados", "1 quadrado");
+  const P = N.map((n) => [`prisma ${["", "", "", "triangular", "quadrangular", "pentagonal", "hexagonal"][n]}`, `2 ${t(n)} e ${n} retângulos`]);
+  const Y = N.map((n) => [`pirâmide ${["", "", "", "triangular", "quadrangular", "pentagonal", "hexagonal"][n]}`, fix(`1 ${t(n)} e ${n} triângulos`).replace("1 triângulo e 3 triângulos", "4 triângulos")]);
+  const all = [...P, ...Y], [nm, r] = pick(all);
+  return mc(`A planificação de um(a) <b>${nm}</b> é formada por:`, r, all.map((x) => x[1]), `O ${nm} tem ${r} na planificação.`, { cols: 1 });
+});
+
+/* Ilha das Medidas: área, perímetro, capacidade */
+
+function rectSvg(w, h, unit, sq) {
+  const s = Math.min(190 / w, 80 / h), rw = w * s, rh = h * s, x = 36, y = 14;
+  const lab = `<text class="t" x="${x + rw / 2}" y="${y + rh + 18}" text-anchor="middle">${sq ? "lado " : ""}${w} ${unit}</text>` +
+    (sq ? "" : `<text class="t" x="${x + rw + 8}" y="${y + rh / 2 + 4}">${h} ${unit}</text>`);
+  return svg(270, 130, `<rect class="f-soft s-az" x="${x}" y="${y}" width="${rw}" height="${rh}" stroke-width="3"/>` + lab, `retângulo de ${w} por ${h}`);
+}
+
+/* área do retângulo e do quadrado */
+add("med", 1, 3, (d) => {
+  if (d === 3 && rnd(0, 2) === 0) {
+    const w = rnd(3, 12), h = rnd(3, 12);
+    if (w === h) return null;
+    return num(`Um retângulo tem <b>${w * h} cm²</b> de área e <b>${w} cm</b> de comprimento. Quanto mede a largura?`, [{ a: h, unit: "cm" }], `Área = comprimento × largura. Logo largura = ${w * h} : ${w} = ${h} cm.`);
+  }
+  if (d >= 2 && rnd(0, 2) === 0) { const l = rnd(4, 15); return num(`Qual é a área de um <b>quadrado</b> com <b>${l} cm</b> de lado?`, [{ a: l * l, unit: "cm²" }], `Área do quadrado = lado × lado = ${l} × ${l} = ${l * l} cm².`, { svg: rectSvg(l, l, "cm", true) }); }
+  const w = d === 1 ? rnd(3, 9) : rnd(6, 20), h = d === 1 ? rnd(2, 7) : rnd(3, 14);
+  if (w === h) return null;
+  const m2 = d === 3 && rnd(0, 1), u = m2 ? "m" : "cm";
+  return num(`Qual é a <b>área</b> do retângulo?`, [{ a: w * h, unit: u + "²" }], `Área do retângulo = comprimento × largura = ${w} × ${h} = ${w * h} ${u}².`, { svg: rectSvg(w, h, u) });
+});
+
+/* perímetro */
+add("med", 1, 3, (d) => {
+  if (d === 3 && rnd(0, 1)) {
+    const w = rnd(5, 15), h = rnd(3, 12);
+    if (w === h) return null;
+    return num(`Um retângulo tem <b>${2 * (w + h)} cm</b> de perímetro e <b>${w} cm</b> de comprimento. Quanto mede a largura?`, [{ a: h, unit: "cm" }],
+      `Metade do perímetro é ${w + h}. Largura = ${w + h} − ${w} = ${h} cm.`);
+  }
+  const w = d === 1 ? rnd(3, 9) : rnd(6, 25), h = d === 1 ? rnd(2, 7) : rnd(3, 18);
+  if (w === h) return null;
+  return num(`Qual é o <b>perímetro</b> do retângulo?`, [{ a: 2 * (w + h), unit: "cm" }], `Perímetro = soma dos 4 lados = ${w} + ${h} + ${w} + ${h} = ${2 * (w + h)} cm.`, { svg: rectSvg(w, h, "cm") });
+});
+
+/* mesmo perímetro, áreas diferentes */
+add("med", 3, 3, () => {
+  const half = pick([8, 10, 12, 14]), all = [];
+  for (let w = 1; w < half / 2 + 0.01; w++) all.push([half - w, w]);
+  const opts = sample(all, 4), best = opts.reduce((a, b) => (a[0] * a[1] >= b[0] * b[1] ? a : b));
+  if (opts.filter((o) => o[0] * o[1] === best[0] * best[1]).length > 1) return null;
+  const L = (o) => `${o[0]} cm × ${o[1]} cm`;
+  return mc(`Todos os retângulos têm perímetro de <b>${half * 2} cm</b>. Qual tem a <b>maior área</b>?`, L(best), opts.map(L),
+    `Áreas: ${opts.map((o) => `${o[0]} × ${o[1]} = ${o[0] * o[1]}`).join("; ")}. Com o mesmo perímetro, a área é maior quanto mais parecidos forem o comprimento e a largura.`, { cols: 2 });
+});
+
+/* unidades de área */
+add("med", 1, 3, (d) => {
+  const U = [["a área de um campo de futebol", "m²"], ["a área do chão de uma sala de aula", "m²"], ["a área de um selo", "cm²"], ["a área da capa de um caderno", "cm²"], ["a área de uma piscina", "m²"]];
+  if (d === 3 && rnd(0, 1)) return mc("Quantos <b>cm²</b> tem <b>1 m²</b>?", fmt(10000), ["100", "1000", fmt(100000)], "1 m = 100 cm. Um quadrado de 1 m de lado tem 100 × 100 = 10 000 cm².", { cols: 2 });
+  const [t, r] = pick(U);
+  return mc(`Que unidade é mais adequada para medir ${t}?`, r, ["cm²", "m²"], `${r === "m²" ? "É uma superfície grande, por isso usa-se o metro quadrado." : "É uma superfície pequena, por isso usa-se o centímetro quadrado."}`, { keep: true, order: ["cm²", "m²"], cols: 2 });
+});
+
+/* capacidade: conversões e problemas */
+add("med", 1, 3, (d) => {
+  const f = rnd(0, d === 1 ? 1 : d === 2 ? 4 : 7);
+  const n = rnd(2, 9);
+  const F = [
+    () => num(`<b>${n} l = ◻ cl</b>`, [{ a: n * 100 }], `1 l = 100 cl. ${n} × 100 = ${n * 100} cl.`),
+    () => num(`<b>${n} l = ◻ ml</b>`, [{ a: n * 1000 }], `1 l = 1 000 ml. ${n} × 1 000 = ${fmt(n * 1000)} ml.`),
+    () => num(`<b>${n * 100} cl = ◻ l</b>`, [{ a: n }], `100 cl = 1 l. ${n * 100} : 100 = ${n} l.`),
+    () => num(`<b>${fmt(n * 1000 + 500)} ml = ◻ l</b>`, [{ a: n + 0.5 }], `1 000 ml = 1 l. ${fmt(n * 1000 + 500)} ml = ${n} l e 500 ml = ${dec(n + 0.5)} l.`),
+    () => num(`<b>${n * 10} cl = ◻ ml</b>`, [{ a: n * 100 }], `1 cl = 10 ml. ${n * 10} × 10 = ${n * 100} ml.`),
+    () => num(`<b>${dec(n + 0.5)} l = ◻ cl</b>`, [{ a: n * 100 + 50 }], `${dec(n + 0.5)} l = ${n} l + 0,5 l = ${n * 100} cl + 50 cl = ${n * 100 + 50} cl.`),
+    () => { const c = rnd(3, 9); return num(`Um copo leva <b>200 ml</b>. Quantos copos se enchem com <b>${c} l</b>?`, [{ a: c * 5 }], `${c} l = ${fmt(c * 1000)} ml. ${fmt(c * 1000)} : 200 = ${c * 5} copos.`); },
+    () => { const c = rnd(3, 12); return num(`Quantas garrafas de <b>50 cl</b> são precisas para encher <b>${c} l</b>?`, [{ a: c * 2 }], `${c} l = ${c * 100} cl. ${c * 100} : 50 = ${c * 2} garrafas. (Duas garrafas de 50 cl dão 1 l.)`); },
+  ];
+  return F[f]();
+});
+add("med", 1, 3, () => {
+  const E = [["uma lata de refrigerante", "33 cl", ["33 l", "3 ml", "330 l"]], ["um copo de água", "200 ml", ["200 l", "20 l", "2 ml"]],
+    ["uma garrafa pequena de água", "50 cl", ["50 l", "5 ml", "500 l"]], ["um garrafão de água", "5 l", ["5 cl", "5 ml", "500 l"]],
+    ["uma colher de chá", "5 ml", ["5 l", "50 cl", "5 cl"]], ["uma banheira cheia", "150 l", ["150 ml", "15 cl", "150 cl"]]];
+  const [t, r, w] = pick(E);
+  return mc(`Qual é a capacidade mais provável de <b>${t}</b>?`, r, w, `Compara com valores que conheces: 1 l, 50 cl, 33 cl e 200 ml. ${t[0].toUpperCase() + t.slice(1)} tem cerca de ${r}.`, { cols: 2 });
+});
+
+/* Ilha do Tesouro: dinheiro, orçamentos e problemas */
+const ITEMS = [["um caderno", 235], ["uma caneta", 120], ["um estojo", 450], ["uma borracha", 85], ["um livro", 790], ["uma régua", 140], ["um sumo", 110], ["um bolo", 180], ["uma bola", 650], ["um pacote de bolachas", 165], ["uma mochila", 1290], ["um jogo de cartas", 540]];
+const NAMES = ["A Marta", "O Tomás", "A Inês", "O Rui", "A Leonor", "O Diogo"];
+
+/* quanto gasta / quanto troco */
+add("din", 1, 3, (d) => {
+  const k = d === 1 ? 2 : 3, it = sample(ITEMS, k), tot = it.reduce((s, x) => s + x[1], 0), who = pick(NAMES);
+  const list = it.map((x) => `${x[0]} (${eur(x[1] / 100)})`).join(", ");
+  if (d === 3 && rnd(0, 1)) {
+    const pay = tot <= 1000 ? 1000 : tot <= 2000 ? 2000 : 5000;
+    return num(`${who} compra ${list} e paga com <b>${eur(pay / 100)}</b>. Quanto recebe de troco?`, [{ a: (pay - tot) / 100, unit: "€" }],
+      `Gasta ${eur(tot / 100)}. Troco = ${eur(pay / 100)} − ${eur(tot / 100)} = ${eur((pay - tot) / 100)}.`);
+  }
+  return num(`${who} compra ${list}. Quanto <b>gasta</b> no total?`, [{ a: tot / 100, unit: "€" }], `Soma os preços: ${it.map((x) => dec(x[1] / 100, 2)).join(" + ")} = ${dec(tot / 100, 2)} €.`);
+});
+
+/* receitas, despesas e saldo */
+add("din", 2, 3, (d) => {
+  const who = pick(NAMES), ini = rnd(1500, 4000), gasto = rnd(200, 900), ganho = rnd(300, 1000);
+  const saldo = ini - gasto + ganho;
+  return num(`${who} tinha <b>${eur(ini / 100)}</b> no mealheiro. Gastou <b>${eur(gasto / 100)}</b> (despesa) e recebeu <b>${eur(ganho / 100)}</b> (receita). Qual é o <b>saldo</b> agora?`, [{ a: saldo / 100, unit: "€" }],
+    `Saldo = o que tinha − despesas + receitas = ${dec(ini / 100, 2)} − ${dec(gasto / 100, 2)} + ${dec(ganho / 100, 2)} = ${dec(saldo / 100, 2)} €.`);
+});
+
+/* saldo insuficiente */
+add("din", 2, 3, (d) => {
+  const it = sample(ITEMS, 2), tot = it[0][1] + it[1][1], tem = tot + pick([-1, 1]) * rnd(1, 4) * 25 * rnd(1, 4), who = pick(NAMES);
+  if (tem <= 0) return null;
+  const falta = tot - tem;
+  if (rnd(0, 1)) {
+    return mc(`${who} tem <b>${eur(tem / 100)}</b> e quer comprar ${it[0][0]} (${eur(it[0][1] / 100)}) e ${it[1][0]} (${eur(it[1][1] / 100)}). O dinheiro chega?`,
+      falta > 0 ? "Não chega" : "Chega", ["Chega", "Não chega"], `O total é ${eur(tot / 100)}. ${falta > 0 ? `Tem só ${eur(tem / 100)}, por isso o saldo é insuficiente.` : `Tem ${eur(tem / 100)}, que chega.`}`,
+      { keep: true, order: ["Chega", "Não chega"], cols: 2 });
+  }
+  if (falta <= 0) return null;
+  return num(`${who} tem <b>${eur(tem / 100)}</b> e quer comprar ${it[0][0]} (${eur(it[0][1] / 100)}) e ${it[1][0]} (${eur(it[1][1] / 100)}). <b>Quanto falta</b>?`, [{ a: falta / 100, unit: "€" }],
+    `O total é ${eur(tot / 100)}. Faltam ${eur(tot / 100)} − ${eur(tem / 100)} = ${eur(falta / 100)}.`);
+});
+
+/* problemas com resto e multiplicação */
+add("din", 1, 3, (d) => {
+  const f = rnd(0, 3);
+  if (f === 0) {
+    const cap = rnd(20, 48), n = rnd(100, 400), q = Math.ceil(n / cap);
+    if (n % cap === 0) return null;
+    return num(`Cada autocarro leva <b>${cap}</b> alunos. Há <b>${n}</b> alunos para a visita de estudo. Quantos autocarros são precisos?`, [{ a: q }],
+      `${n} : ${cap} dá ${Math.floor(n / cap)} e sobram ${n % cap} alunos. Esses também precisam de lugar, por isso é preciso mais um autocarro: ${q}.`);
+  }
+  if (f === 1) {
+    const p = rnd(6, 19), n = rnd(50, 150), q = Math.floor(n / p);
+    return num(`Cada livro custa <b>${p} €</b>. Com <b>${n} €</b>, quantos livros se podem comprar no máximo?`, [{ a: q }],
+      `${n} : ${p} dá ${q} e sobram ${n - q * p} €, que não chegam para mais um livro. Podem comprar-se ${q}.`);
+  }
+  if (f === 2) {
+    const a = rnd(12, 48), b = rnd(11, 39);
+    return num(`Uma caixa tem <b>${a}</b> lápis. Quantos lápis há em <b>${b}</b> caixas?`, [{ a: a * b }], `${a} × ${b} = ${a * b}.`);
+  }
+  const pk = rnd(6, 12), n = rnd(4, 15), extra = rnd(3, 25);
+  return num(`A turma tem <b>${n}</b> filas com <b>${pk}</b> cadeiras cada e mais <b>${extra}</b> cadeiras ao fundo. Quantas cadeiras há?`, [{ a: n * pk + extra }],
+    `Primeiro as filas: ${n} × ${pk} = ${n * pk}. Depois junta as do fundo: ${n * pk} + ${extra} = ${n * pk + extra}.`);
+});
+
+/* estimativa e razoabilidade */
+add("din", 2, 3, () => {
+  const a = pick([19, 21, 29, 31, 39, 41, 49, 51, 59, 61]), b = pick([9, 11, 19, 21, 29, 31]);
+  const ra = Math.round(a / 10) * 10, rb = Math.round(b / 10) * 10, est = ra * rb, real = a * b;
+  return mc(`Qual é a melhor <b>estimativa</b> para <b>${a} × ${b}</b>?`, fmt(est), [fmt(est / 10), fmt(est * 10), fmt(est + 500), fmt(est / 2)],
+    `Arredonda os fatores: ${a} ≈ ${ra} e ${b} ≈ ${rb}. ${ra} × ${rb} = ${fmt(est)}. (O valor exato é ${fmt(real)}.)`, { cols: 2 });
+});
+
+/* Ilha dos Dados: gráficos de barras duplos, caule-e-folhas, moda e probabilidades */
+
+const CATS = [["Futebol", "Natação", "Ténis", "Dança"], ["Maçã", "Banana", "Laranja", "Uva"], ["Cão", "Gato", "Peixe", "Coelho"], ["Leitura", "Música", "Desenho", "Jogos"]];
+const TITLES = ["Desporto preferido", "Fruta preferida", "Animal preferido", "Atividade preferida"];
+
+function barSvg(cats, A, B, title) {
+  const max = Math.max(...A, ...B), step = max <= 12 ? 2 : 5, top = Math.ceil(max / step) * step;
+  const x0 = 38, y0 = 50, W = 270, H = 108, gw = W / cats.length, bw = gw * 0.32;
+  let s = `<text class="t b" x="${x0}" y="14">${title}</text>`;
+  for (let v = 0; v <= top; v += step) {
+    const y = y0 + H - (v / top) * H;
+    s += `<line class="s-line" x1="${x0}" y1="${y}" x2="${x0 + W}" y2="${y}" stroke-width="1"/><text class="t" x="${x0 - 6}" y="${y + 4}" text-anchor="end">${v}</text>`;
+  }
+  cats.forEach((c, i) => {
+    const gx = x0 + i * gw + gw * 0.14;
+    [[A[i], "f-az", 0], [B[i], "f-sun", 1]].forEach(([v, cl, j]) => {
+      const h = (v / top) * H;
+      s += `<rect class="${cl}" x="${gx + j * bw}" y="${y0 + H - h}" width="${bw}" height="${h}" rx="2"/>`;
+    });
+    s += `<text class="t" x="${gx + bw}" y="${y0 + H + 16}" text-anchor="middle">${c}</text>`;
+  });
+  s += `<rect class="f-az" x="${x0}" y="22" width="12" height="12" rx="2"/><text class="t" x="${x0 + 18}" y="32">Rapazes</text>`;
+  s += `<rect class="f-sun" x="${x0 + 100}" y="22" width="12" height="12" rx="2"/><text class="t" x="${x0 + 118}" y="32">Raparigas</text>`;
+  return svg(320, 182, s, `gráfico de barras duplo: ${title}`);
+}
+function bars() {
+  const k = rnd(0, CATS.length - 1), cats = CATS[k];
+  /* 8 valores todos diferentes: cada série tem um máximo único */
+  const v = sample([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], 8), A = v.slice(0, 4), B = v.slice(4);
+  return { cats, A, B, svg: barSvg(cats, A, B, TITLES[k]), k };
+}
+add("dat", 1, 3, (d) => {
+  const g = bars(), i = rnd(0, 3), who = rnd(0, 1), S = who ? g.B : g.A, nm = who ? "raparigas" : "rapazes";
+  const f = rnd(0, d === 1 ? 1 : 4);
+  if (f === 0) return num(`Quantos <b>${nm}</b> escolheram <b>${g.cats[i]}</b>?`, [{ a: S[i] }], `Procura a barra ${who ? "amarela" : "azul"} de ${g.cats[i]} e lê a altura: ${S[i]}.`, { svg: g.svg });
+  if (f === 1) { const mx = S.indexOf(Math.max(...S)); return mc(`Qual foi a escolha mais votada pelas <b>${nm}</b>? (a <b>moda</b>)`, g.cats[mx], g.cats, `A barra ${who ? "amarela" : "azul"} mais alta é a de ${g.cats[mx]}, com ${S[mx]}. É a moda.`, { svg: g.svg, cols: 2 }); }
+  if (f === 2) return num(`Quantos alunos, <b>ao todo</b>, escolheram <b>${g.cats[i]}</b>?`, [{ a: g.A[i] + g.B[i] }], `Soma as duas barras: ${g.A[i]} + ${g.B[i]} = ${g.A[i] + g.B[i]}.`, { svg: g.svg });
+  if (f === 3) { const diff = Math.abs(g.A[i] - g.B[i]); if (!diff) return null; return num(`Em <b>${g.cats[i]}</b>, quantos ${g.A[i] > g.B[i] ? "rapazes" : "raparigas"} a mais do que ${g.A[i] > g.B[i] ? "raparigas" : "rapazes"} escolheram?`, [{ a: diff }], `${Math.max(g.A[i], g.B[i])} − ${Math.min(g.A[i], g.B[i])} = ${diff}.`, { svg: g.svg }); }
+  const tot = g.A.reduce((a, b) => a + b, 0) + g.B.reduce((a, b) => a + b, 0);
+  return num(`Quantos alunos responderam ao todo?`, [{ a: tot }], `Soma todas as barras: ${[...g.A, ...g.B].join(" + ")} = ${tot}.`, { svg: g.svg });
+});
+
+/* caule-e-folhas */
+function stemData() {
+  for (let i = 0; i < 100; i++) {
+    const n = rnd(11, 15), m = rnd(14, 45), v = [m, m, ...(rnd(0, 1) ? [m] : [])];
+    while (v.length < n) v.push(rnd(12, 49));
+    const cnt = {};
+    v.forEach((x) => (cnt[x] = (cnt[x] || 0) + 1));
+    const mx = Math.max(...Object.values(cnt));
+    if (Object.values(cnt).filter((c) => c === mx).length === 1) return { v: v.sort((a, b) => a - b), cnt, mx };
+  }
+}
+function stemTable(v) {
+  const stems = [...new Set(v.map((x) => Math.floor(x / 10)))];
+  const rows = stems.map((s) => `<tr><th>${s}</th><td>${v.filter((x) => Math.floor(x / 10) === s).map((x) => x % 10).join(" ")}</td></tr>`).join("");
+  return `<table class="stem"><thead><tr><th>Caule</th><th>Folhas</th></tr></thead><tbody>${rows}</tbody></table><p class="note">2 | 3 significa 23 pontos</p>`;
+}
+add("dat", 2, 3, (d) => {
+  const D = stemData(), tab = stemTable(D.v), f = rnd(0, 3);
+  const q0 = `Os pontos de um grupo de alunos num jogo estão neste diagrama de caule-e-folhas.<br>`;
+  const html = (q) => q0 + tab + q;
+  if (f === 0) { const m = Number(Object.keys(D.cnt).find((k) => D.cnt[k] === D.mx)); return num(html("<br>Qual é a <b>moda</b>?"), [{ a: m }], `A moda é o valor que aparece mais vezes: ${m}, ${D.mx} vezes.`); }
+  if (f === 1) return num(html("<br>Quantos alunos jogaram?"), [{ a: D.v.length }], `Cada folha é um aluno. Conta todas as folhas: ${D.v.length}.`);
+  if (f === 2) return num(html("<br>Qual foi a <b>maior</b> pontuação?"), [{ a: D.v[D.v.length - 1] }], `Maior caule e maior folha: ${D.v[D.v.length - 1]}.`);
+  const lim = pick([20, 30]), c = D.v.filter((x) => x > lim).length;
+  return num(html(`<br>Quantos alunos fizeram <b>mais de ${lim}</b> pontos?`), [{ a: c }], `Procura os valores maiores que ${lim}: ${D.v.filter((x) => x > lim).join(", ") || "nenhum"}. São ${c} alunos.`);
+});
+
+/* moda de uma lista */
+add("dat", 1, 2, () => {
+  for (let i = 0; i < 50; i++) {
+    const n = rnd(7, 11), v = Array.from({ length: n }, () => rnd(1, 9)), cnt = {};
+    v.forEach((x) => (cnt[x] = (cnt[x] || 0) + 1));
+    const mx = Math.max(...Object.values(cnt));
+    if (Object.values(cnt).filter((c) => c === mx).length !== 1 || mx < 3) continue;
+    const m = Number(Object.keys(cnt).find((k) => cnt[k] === mx));
+    return num(`Notas de um teste: <b>${v.join(" , ")}</b>.<br>Qual é a <b>moda</b>?`, [{ a: m }], `A moda é o valor que mais se repete. O ${m} aparece ${mx} vezes.`);
+  }
+});
+
+/* probabilidades */
+const PROB = ["impossível", "improvável", "igualmente provável", "provável", "certo"];
+function balls(r, b) {
+  let s = "", i = 0;
+  const all = [...Array(r).fill("f-coral"), ...Array(b).fill("f-az")];
+  all.forEach((cl) => { s += `<circle class="${cl}" cx="${18 + (i % 10) * 24}" cy="${18 + Math.floor(i / 10) * 24}" r="10"/>`; i++; });
+  return svg(260, 20 + Math.ceil(all.length / 10) * 24, s, `caixa com ${r} bolas vermelhas e ${b} bolas azuis`);
+}
+add("dat", 1, 3, (d) => {
+  if (d >= 2 && rnd(0, 2) === 0) {
+    const S = [["Amanhã, o dia terá 24 horas.", "certo"], ["Ao lançar um dado normal (1 a 6), sair o número 7.", "impossível"], ["Ao lançar uma moeda ao ar, sair cara.", "igualmente provável"],
+      ["Em Lisboa, nevar na praia em pleno agosto.", "impossível"], ["O Sol nascer amanhã.", "certo"], ["Ao lançar um dado normal, sair um número menor que 7.", "certo"], ["Ao lançar um dado normal, sair um número par.", "igualmente provável"]];
+    const [t, r] = pick(S);
+    return mc(`Este acontecimento é…<br><b>${t}</b>`, r, PROB, `Pensa em quantas hipóteses há e quantas servem. Este acontecimento é ${r}.`, { keep: true, order: PROB, n: 4, cols: 1 });
+  }
+  const cfg = pick([[10, 0], [0, 8], [5, 5], [9, 1], [1, 9], [7, 2], [2, 7], [4, 4], [6, 1]]);
+  const [r, b] = cfg, col = pick(["vermelha", "azul"]), cnt = col === "vermelha" ? r : b, other = col === "vermelha" ? b : r, tot = r + b;
+  const ans = cnt === 0 ? "impossível" : cnt === tot ? "certo" : cnt === other ? "igualmente provável" : cnt < other ? "improvável" : "provável";
+  return mc(`Uma caixa tem <b>${r} bolas vermelhas</b> e <b>${b} bolas azuis</b>. Tiras uma bola sem olhar. Sair uma bola <b>${col}</b> é…`, ans, PROB,
+    `Há ${cnt} bola(s) ${col}(s) em ${tot}. ${ans === "impossível" ? "Não há nenhuma." : ans === "certo" ? "São todas." : ans === "igualmente provável" ? "Há tantas de uma cor como da outra." : ans === "improvável" ? "Há menos dessa cor do que da outra." : "Há mais dessa cor do que da outra."} Por isso é ${ans}.`,
+    { svg: balls(r, b), keep: true, order: PROB, n: 4, cols: 1 });
+});
+
+/* ---------- dados do jogo ---------- */
+const ISLANDS = [
+  { id: "num", name: "Ilha dos Milhares", sub: "Números até 1 000 000", g: "1M", c: "#1E4FA8" },
+  { id: "calc", name: "Ilha do Cálculo", sub: "Multiplicar, dividir, cálculo mental", g: "×÷", c: "#C2417C" },
+  { id: "dec", name: "Ilha dos Decimais", sub: "Decimais, frações e percentagens", g: "0,5", c: "#12857A" },
+  { id: "pad", name: "Ilha dos Padrões", sub: "Sequências, igualdades e letras", g: "▲●", c: "#7B4FC2" },
+  { id: "geo", name: "Ilha das Formas", sub: "Quadriláteros, simetrias e sólidos", g: "◇", c: "#B86E00" },
+  { id: "med", name: "Ilha das Medidas", sub: "Área, perímetro e capacidade", g: "m²", c: "#0E7FA3" },
+  { id: "din", name: "Ilha do Tesouro", sub: "Dinheiro e problemas", g: "€", c: "#B5412E" },
+  { id: "dat", name: "Ilha dos Dados", sub: "Gráficos, moda e probabilidades", g: "▮▮", c: "#4F7A1E" },
+];
+const ISL = Object.fromEntries(ISLANDS.map((x) => [x.id, x]));
+const RANKS = [[0, "Grumete"], [3, "Marinheiro"], [8, "Timoneiro"], [14, "Piloto"], [20, "Capitão"], [24, "Almirante"]];
+const rankOf = (st) => RANKS.filter((r) => st >= r[0]).pop()[1];
+
+const KEY = "rota-numeros-v1";
+let S = { name: "", coins: 0, stars: {}, st: {}, rounds: 0, best: 0, sound: true, prova: 0 };
+function load() { try { const r = localStorage.getItem(KEY); if (r) S = { ...S, ...JSON.parse(r) }; } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+const totalStars = () => ISLANDS.reduce((s, x) => s + (S.stars[x.id] || 0), 0);
+
+/* ---------- ajudas de interface ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const SCREENS = ["s-home", "s-play", "s-result", "s-report"];
+function show(id) {
+  SCREENS.forEach((s) => ($("#" + s).hidden = s !== id));
+  $("#" + id).scrollTop = 0;
+  if (id !== "s-play") clearInterval(clockT);
+}
+const BOAT = `<svg viewBox="0 0 40 36" aria-hidden="true"><path d="M3 25h34l-6 8H9z" fill="currentColor"/><rect x="19" y="3" width="2.4" height="22" fill="currentColor"/><path d="M22 5l14 17H22z" style="fill:var(--sun)"/><path d="M18.5 9L6 22h12.500z" style="fill:var(--surface)"/></svg>`;
+const star = (on, cls = "", st = "") => `<svg viewBox="0 0 24 24" class="${cls}" style="${st}" aria-hidden="true"><polygon points="12,2 15,9 22,9.5 16.5,14 18.5,21.500 12,17.500 5.500,21.500 7.500,14 2,9.500 9,9" class="${on ? "f-sun s-ink" : "f-soft s-line"}" stroke-width="1.500" stroke-linejoin="round"/></svg>`;
+const starsRow = (n) => `<div class="stars" role="img" aria-label="${n} de 3 estrelas">${[0, 1, 2].map((i) => star(i < n)).join("")}</div>`;
+const plain = (h) => { const d = document.createElement("div"); d.innerHTML = h.includes("</table>") ? h.split("</p>").pop() : h; return d.textContent.replace(/\s+/g, " ").trim(); };
+const mmss = (ms) => { const s = Math.round(ms / 1000); return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); };
+
+/* som */
+let AC;
+function tone(fs, dur = 0.11) {
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    fs.forEach((f, i) => {
+      const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + i * dur;
+      o.type = "triangle"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+    });
+  } catch (e) {}
+}
+
+/* ---------- início ---------- */
+function renderHome() {
+  const ts = totalStars();
+  $("#s-home").innerHTML = `
+  <header class="hero">
+    <div class="hero-top"><h1>${BOAT.replace("<svg", '<svg width="40" height="36"')}Rota dos Números</h1>
+      <div class="tools"><button class="tool" id="report">Diário</button><button class="tool" id="snd" aria-pressed="${S.sound}">Som ${S.sound ? "ligado" : "desligado"}</button></div></div>
+    <p>${S.name ? `Olá, ${S.name.replace(/[<>&]/g, "")}!` : "Olá!"} Escolhe uma ilha e treina para o teste do 4.º ano.</p>
+    <div class="chips"><span class="chip">${rankOf(ts)}</span><span class="chip">${ts} de 24 estrelas</span><span class="chip">${S.coins} moedas</span></div>
+  </header>
+  <div class="prova"><div><h2>Grande Prova</h2><small>20 perguntas de todas as ilhas, como num teste. ${S.prova ? `O teu melhor: ${S.prova} em 20.` : ""}</small></div>
+    <button class="btn sun block" id="prova">Começar a prova</button></div>
+  <div class="sec">As oito ilhas</div>
+  <div class="islands">${ISLANDS.map((x) => {
+    const a = S.st[x.id], acc = a && a.t ? Math.round((100 * a.c) / a.t) : 0;
+    return `<button class="isl" data-id="${x.id}" style="--c:${x.c}"><span class="badge">${x.g}</span>
+      <span><h3>${x.name}</h3><span class="sub">${x.sub}</span>${a && a.t ? `<div class="acc" role="img" aria-label="${acc}% certas"><i style="width:${acc}%"></i></div>` : ""}</span>
+      ${starsRow(S.stars[x.id] || 0)}</button>`;
+  }).join("")}</div>`;
+}
+
+/* ---------- ronda ---------- */
+let R = null, clockT = 0;
+function planProva() { const ids = ISLANDS.map((x) => x.id); return shuffle([...ids, ...ids, ...sample(ids, 4)]); }
+function startRound(mode, id) {
+  const n = mode === "prova" ? 20 : 10;
+  R = { mode, id, n, i: 0, d: mode === "prova" ? 2 : (S.stars[id] || 0) >= 2 ? 2 : 1, run: 0, ok: 0, streak: 0, max: 0, log: [], coins: 0, t0: Date.now(),
+    plan: mode === "prova" ? planProva() : Array(n).fill(id), rankBefore: rankOf(totalStars()) };
+  nextQ();
+}
+function nextQ() {
+  if (R.i >= R.n) return finish();
+  R.q = makeQuestion(R.plan[R.i], R.d);
+  Object.assign(R, { done: false, sel: null, val: (R.q.fields || []).map(() => ""), act: 0, ord: [], quit: false });
+  renderPlay();
+  show("s-play");
+}
+const autoCols = (q) => (q.cols === 3 ? "c3" : q.cols !== 1 && q.opts.every((o) => plain(o).length <= 10) ? "c2" : "");
+function renderPlay() {
+  const q = R.q, pct = (R.i / R.n) * 100;
+  let ans = "", flds = "";
+  if (q.t === "mc") ans = `<div class="opts ${autoCols(q)}">${q.opts.map((o, i) => `<button class="opt" data-i="${i}" aria-pressed="false">${o}</button>`).join("")}</div>`;
+  else if (q.t === "num") flds = `<div class="flds">${q.fields.map((f, i) => `<button class="fld ${i ? "" : "on"}" data-f="${i}">${f.label ? `<small>${f.label}</small>` : ""}<div class="line"><div class="v"></div>${f.unit ? `<span class="u">${f.unit}</span>` : ""}</div></button>`).join("")}</div>`;
+  else ans = `<div class="ord-slots" id="slots"></div><div class="ord-pool" id="pool"></div>`;
+  const keys = q.t === "num" ? `<div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, ",", 0, "⌫"].map((k) => `<button class="key" data-k="${k}" aria-label="${k === "⌫" ? "apagar" : k}">${k}</button>`).join("")}</div>` : "";
+  $("#s-play").innerHTML = `<div class="play">
+    <div class="bar"><button class="x" id="quit" aria-label="Sair da ronda">✕</button>
+      <div class="track"><i id="fill" style="width:${pct}%"></i><span class="boat" id="boat" style="left:${pct}%">${BOAT}</span></div>
+      <div class="cnt">${R.i + 1}/${R.n}</div></div>
+    <div class="streak"><span id="clock">${R.mode === "prova" ? "Tempo " + mmss(Date.now() - R.t0) : ISL[R.plan[R.i]].name}</span><span id="strk">${R.streak >= 2 ? "Sequência ×" + R.streak : ""}</span></div>
+    <div class="main"><div class="qcard"><div class="qtext">${q.q}</div>${q.svg ? `<div class="qsvg">${q.svg}</div>` : ""}${ans}</div></div>
+    <div class="foot" id="foot">${flds}<div id="act">${keys}<button class="btn block" id="check" disabled>Verificar</button></div></div></div>`;
+  if (q.t === "num") q.fields.forEach((f, i) => showVal(i));
+  if (q.t === "order") renderOrder();
+  clearInterval(clockT);
+  if (R.mode === "prova") clockT = setInterval(() => { const c = $("#clock"); if (c) c.textContent = "Tempo " + mmss(Date.now() - R.t0); }, 1000);
+}
+
+/* escrita de respostas */
+const groupInt = (s) => (s.length >= 5 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, NB) : s);
+function showVal(i) {
+  const [a, b] = R.val[i].split(",");
+  $(`.fld[data-f="${i}"] .v`).textContent = groupInt(a) + (b !== undefined ? "," + b : "");
+  updateCheck();
+}
+function key(k) {
+  if (R.done || R.q.t !== "num") return;
+  let v = R.val[R.act];
+  if (k === "⌫" || k === "b") v = v.slice(0, -1);
+  else if (k === ",") { if (!v.includes(",") && v.length < 10) v = (v || "0") + ","; }
+  else if (v.replace(",", "").length < 9) v = v === "0" ? k : v + k;
+  R.val[R.act] = v;
+  showVal(R.act);
+}
+function updateCheck() {
+  const q = R.q;
+  const ready = q.t === "mc" ? R.sel !== null : q.t === "num" ? R.val.every((v) => v !== "" && !v.endsWith(",")) : R.ord.length === q.items.length;
+  const b = $("#check");
+  if (b) b.disabled = !ready;
+}
+function renderOrder() {
+  const q = R.q, chip = (i) => `<button class="chipn" data-o="${i}">${q.items[i].l}</button>`;
+  $("#slots").innerHTML = R.ord.map(chip).join("");
+  $("#pool").innerHTML = q.items.map((_, i) => i).filter((i) => !R.ord.includes(i)).map(chip).join("");
+  updateCheck();
+}
+
+/* verificar */
+const PRAISE = ["Boa!", "Certo!", "Isso mesmo!", "Muito bem!", "Fantástico!", "Arrasaste!", "Já sabes!"];
+function answerText(q) {
+  if (q.t === "mc") return q.opts[q.a];
+  if (q.t === "num") return q.fields.map((f) => (f.label ? f.label + ": " : "") + dec(f.a, f.dec) + (f.unit ? " " + f.unit : "")).join("  ·  ");
+  const s = [...q.items].sort((x, y) => (q.dir === "asc" ? x.v - y.v : y.v - x.v));
+  return s.map((x) => x.l).join("  →  ");
+}
+function check() {
+  if (R.done) return;
+  const q = R.q;
+  R.done = true;
+  let ok;
+  if (q.t === "mc") {
+    ok = R.sel === q.a;
+    document.querySelectorAll(".opt").forEach((b, i) => { b.disabled = true; if (i === q.a) b.classList.add("ok"); else if (i === R.sel) b.classList.add("no"); });
+  } else if (q.t === "num") {
+    const res = q.fields.map((f, i) => Math.abs(Number(R.val[i].replace(",", ".")) - f.a) < 1e-9);
+    ok = res.every(Boolean);
+    res.forEach((r, i) => $(`.fld[data-f="${i}"]`).classList.add(r ? "ok" : "no"));
+  } else {
+    const v = R.ord.map((i) => q.items[i].v);
+    ok = v.every((x, i) => i === 0 || (q.dir === "asc" ? v[i - 1] < x : v[i - 1] > x));
+  }
+  const s = (S.st[q.island] = S.st[q.island] || { c: 0, t: 0 });
+  s.t++; if (ok) s.c++;
+  R.log.push({ q, ok });
+  let gain = 0;
+  if (ok) {
+    R.ok++; R.streak++; R.max = Math.max(R.max, R.streak); R.run++;
+    gain = 10 + (R.streak >= 3 ? 5 : 0); R.coins += gain; S.coins += gain;
+    if (R.run >= 2 && R.d < 3) { R.d++; R.run = 0; }
+    tone(R.streak >= 3 ? [523, 659, 784, 1047] : [523, 784]);
+  } else {
+    R.streak = 0; R.run = 0; if (R.d > 1) R.d--;
+    tone([330, 262], 0.16);
+  }
+  save();
+  const pct = ((R.i + 1) / R.n) * 100;
+  $("#fill").style.width = pct + "%"; $("#boat").style.left = pct + "%";
+  const last = R.i + 1 >= R.n;
+  $("#act").innerHTML = ok
+    ? `<div class="sheet" role="status"><h3>${pick(PRAISE)}</h3><p>+${gain} moedas${R.streak >= 3 ? ` · sequência de ${R.streak}` : ""}</p><button class="btn block" id="next">${last ? "Ver resultado" : "Continuar"}</button></div>`
+    : `<div class="sheet bad" role="status"><h3>Quase! Vamos ver porquê.</h3><p>Resposta certa: ${answerText(q)}</p><p>${q.why}</p><button class="btn block" id="next">${last ? "Ver resultado" : "Continuar"}</button></div>`;
+  $("#next").focus({ preventScroll: true });
+  if (ok) { const c = document.createElement("div"); c.className = "coin"; c.textContent = "+" + gain; $("#s-play").appendChild(c); setTimeout(() => c.remove(), 1000); }
+}
+
+/* ---------- resultado ---------- */
+function finish() {
+  clearInterval(clockT);
+  const prova = R.mode === "prova", n = R.n, ok = R.ok;
+  const stars = prova ? (ok >= 18 ? 3 : ok >= 14 ? 2 : ok >= 10 ? 1 : 0) : ok >= 9 ? 3 : ok >= 7 ? 2 : ok >= 5 ? 1 : 0;
+  const bonus = stars * 20;
+  R.coins += bonus; S.coins += bonus; S.rounds++; S.best = Math.max(S.best, R.max);
+  if (prova) S.prova = Math.max(S.prova, ok); else S.stars[R.id] = Math.max(S.stars[R.id] || 0, stars);
+  save();
+  tone(stars ? [523, 659, 784, 1047] : [392, 349], 0.14);
+  const msg = ["Não desistas! Cada erro mostra o que treinar.", "Bom começo. Vê as respostas abaixo e tenta outra vez.", "Muito bom! Mais uma ronda e chegas às três estrelas.", "Capitão da matemática! Resultado de teste."][stars];
+  const rank = rankOf(totalStars()), up = rank !== R.rankBefore;
+  const wrong = R.log.filter((x) => !x.ok);
+  let by = "";
+  if (prova) {
+    by = `<div class="card"><h3>Resultado por ilha</h3>${ISLANDS.map((x) => {
+      const l = R.log.filter((e) => e.q.island === x.id), c = l.filter((e) => e.ok).length;
+      return `<div class="row"><span>${x.name}</span><b>${c} de ${l.length}</b><div class="acc"><i style="width:${l.length ? (100 * c) / l.length : 0}%"></i></div></div>`;
+    }).join("")}</div>`;
+  }
+  $("#s-result").innerHTML = `<div class="res">
+    <h2>${prova ? "Grande Prova" : ISL[R.id].name}</h2>
+    <div class="stars" role="img" aria-label="${stars} de 3 estrelas">${[0, 1, 2].map((i) => star(i < stars, i < stars ? "pop" : "", `animation-delay:${i * 0.25}s`)).join("")}</div>
+    <div class="big">${ok} de ${n}</div><p>${msg}</p>
+    <div class="chips" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><span class="chip" style="background:var(--surface-2)">+${R.coins} moedas</span><span class="chip" style="background:var(--surface-2)">Melhor sequência ${R.max}</span>${prova ? `<span class="chip" style="background:var(--surface-2)">Tempo ${mmss(Date.now() - R.t0)}</span>` : ""}</div>
+    ${up ? `<div class="card"><h3>Nova patente: ${rank}!</h3><small>Já tens ${totalStars()} estrelas.</small></div>` : ""}
+    ${by}
+    ${wrong.length ? `<div class="card"><h3>Para rever</h3><ul class="rev">${wrong.slice(0, 8).map((e) => `<li>${plain(e.q.q).slice(0, 140)}<br><b>${plain(answerText(e.q))}</b></li>`).join("")}</ul></div>` : `<div class="card"><h3>Sem erros!</h3><small>Não há nada para rever nesta ronda.</small></div>`}
+    <button class="btn block" id="again">Jogar outra vez</button><button class="btn ghost block" id="home">Voltar ao mapa</button></div>`;
+  show("s-result");
+}
+
+/* ---------- diário de bordo (para os pais) ---------- */
+function renderReport() {
+  const tot = ISLANDS.reduce((s, x) => s + ((S.st[x.id] || {}).t || 0), 0), cor = ISLANDS.reduce((s, x) => s + ((S.st[x.id] || {}).c || 0), 0);
+  const weak = ISLANDS.map((x) => ({ x, a: S.st[x.id] })).filter((e) => e.a && e.a.t >= 5 && e.a.c / e.a.t < 0.7).sort((p, q) => p.a.c / p.a.t - q.a.c / q.a.t);
+  $("#s-report").innerHTML = `<button class="btn ghost back" id="home">Voltar ao mapa</button>
+  <div class="res" style="text-align:left"><h2>Diário de bordo</h2>
+    <div class="card"><div class="row"><span>Perguntas respondidas</span><b>${tot}</b></div><div class="row"><span>Respostas certas</span><b>${tot ? Math.round((100 * cor) / tot) : 0}%</b></div>
+      <div class="row"><span>Rondas jogadas</span><b>${S.rounds}</b></div><div class="row"><span>Melhor sequência</span><b>${S.best}</b></div><div class="row"><span>Grande Prova (melhor)</span><b>${S.prova} em 20</b></div></div>
+    <div class="card"><h3>Para treinar a seguir</h3>${weak.length ? `<ul class="rev">${weak.map((e) => `<li>${e.x.name}: ${Math.round((100 * e.a.c) / e.a.t)}% certas</li>`).join("")}</ul>` : `<small>${tot < 20 ? "Joga mais algumas rondas para aparecerem sugestões." : "Todas as ilhas estão acima de 70%. Faz a Grande Prova para confirmar."}</small>`}</div>
+    <div class="card"><h3>Resultados por ilha</h3>${ISLANDS.map((x) => {
+      const a = S.st[x.id] || { c: 0, t: 0 }, p = a.t ? Math.round((100 * a.c) / a.t) : 0;
+      return `<div class="row"><span>${x.name}</span><b>${a.t ? p + "%" : "por jogar"}</b><div class="acc"><i style="width:${p}%"></i></div></div>`;
+    }).join("")}</div>
+    <small>As perguntas seguem as Aprendizagens Essenciais de Matemática do 4.º ano: números até 1 000 000, algoritmos, decimais, frações, sequências, geometria, medida, dinheiro, dados e probabilidades. O progresso fica guardado neste telemóvel.</small>
+    <button class="btn ghost block" id="reset">Apagar progresso</button></div>`;
+  show("s-report");
+}
+
+/* ---------- eventos ---------- */
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.dataset.id) return startRound("island", t.dataset.id);
+  if (t.id === "prova") return startRound("prova");
+  if (t.id === "again") return startRound(R.mode, R.id);
+  if (t.id === "home") { renderHome(); return show("s-home"); }
+  if (t.id === "report") return renderReport();
+  if (t.id === "snd") { S.sound = !S.sound; save(); renderHome(); return tone([523, 784]); }
+  if (t.id === "reset") {
+    if (!t.dataset.arm) { t.dataset.arm = 1; t.textContent = "Toca outra vez para apagar tudo"; setTimeout(() => { t.dataset.arm = ""; t.textContent = "Apagar progresso"; }, 4000); return; }
+    S = { name: S.name, coins: 0, stars: {}, st: {}, rounds: 0, best: 0, sound: S.sound, prova: 0 }; save(); renderHome(); return show("s-home");
+  }
+  if (t.id === "quit") {
+    if (R.quit) { clearInterval(clockT); renderHome(); return show("s-home"); }
+    R.quit = true; t.classList.add("arm"); t.textContent = "Sair?"; setTimeout(() => { if (R && t.isConnected) { R.quit = false; t.classList.remove("arm"); t.textContent = "✕"; } }, 3000); return;
+  }
+  if (t.id === "name-ok") return setName();
+  if (!R || !$("#s-play") || $("#s-play").hidden) return;
+  if (t.id === "next") { R.i++; return nextQ(); }
+  if (t.id === "check") return check();
+  if (R.done) return;
+  if (t.classList.contains("opt")) { R.sel = Number(t.dataset.i); document.querySelectorAll(".opt").forEach((b) => b.setAttribute("aria-pressed", b === t)); return updateCheck(); }
+  if (t.classList.contains("key")) return key(t.dataset.k);
+  if (t.classList.contains("fld")) { R.act = Number(t.dataset.f); document.querySelectorAll(".fld").forEach((b) => b.classList.toggle("on", b === t)); return; }
+  if (t.classList.contains("chipn")) {
+    const i = Number(t.dataset.o);
+    R.ord = t.parentElement.id === "slots" ? R.ord.filter((x) => x !== i) : [...R.ord, i];
+    return renderOrder();
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (!R || $("#s-play").hidden || e.target.tagName === "INPUT") return;
+  if (e.key === "Enter") { const b = $("#next") || $("#check"); if (b && !b.disabled) { e.preventDefault(); b.click(); } return; }
+  if (R.done) return;
+  if (R.q.t === "num") {
+    if (/^[0-9]$/.test(e.key)) key(e.key);
+    else if (e.key === "," || e.key === ".") key(",");
+    else if (e.key === "Backspace") key("b");
+    else if (e.key === "Tab" && R.q.fields.length > 1) { e.preventDefault(); R.act = (R.act + 1) % R.q.fields.length; document.querySelectorAll(".fld").forEach((b, i) => b.classList.toggle("on", i === R.act)); }
+  } else if (R.q.t === "mc" && /^[1-9]$/.test(e.key) && Number(e.key) <= R.q.opts.length) {
+    R.sel = Number(e.key) - 1; document.querySelectorAll(".opt").forEach((b, i) => b.setAttribute("aria-pressed", i === R.sel)); updateCheck();
+  }
+});
+function setName() {
+  const v = $("#nameIn").value.trim().slice(0, 16);
+  S.name = v || "Navegador"; save(); $("#modal-name").hidden = true; renderHome();
+}
+
+/* ---------- arranque ---------- */
+load();
+renderHome();
+show("s-home");
+if (!S.name) { $("#modal-name").hidden = false; }
+
+/* instalação como app: guarda o jogo para funcionar sem internet */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); }
+</script>
+</body>
+</html>
